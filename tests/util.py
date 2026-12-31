@@ -44,6 +44,15 @@ def remote_goto(page, path: str, timeout: float = 8.0) -> None:
     wait_remote(page, timeout)
 
 
+def wait_delete(page, timeout: float = 15.0) -> None:
+    """Czeka na zakończenie asynchronicznego usuwania (i odświeżenie paneli)."""
+    ok = wait_until(lambda: page._delete_job is None, timeout)
+    assert ok, "Usuwanie nie zakończyło się na czas"
+    pump(0.25)
+    if page.remote_path is not None and page.connected:
+        wait_remote(page, timeout)
+
+
 def wait_queue(page, timeout: float = 12.0) -> None:
     """Czeka na opróżnienie kolejki transferów i odświeżenie paneli."""
     tr = page.transfers

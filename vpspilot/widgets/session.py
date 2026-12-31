@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from .. import localfs
 from ..config import ConnectionProfile, ConnectionStore
+from ..deletion import DeleteJob
 from ..editors import EditorController, EditorSpec, editor_icon
 from ..formatting import (
     format_size,
@@ -52,10 +53,10 @@ from ..sshcore import (
     norm_remote_abs,
     remote_exists,
     remote_existing_paths,
-    remote_remove_tree,
 )
 from ..transfers import TransferManager
 from .common import ElidedLabel, SegmentedControl, icon_button, style_menu
+from .delete_dialog import DeleteProgressDialog
 from .dialogs import (
     ask_conflict,
     ask_permissions,
@@ -95,6 +96,8 @@ class SessionPage(QWidget):
         self.transfer_panel: TransferPanel | None = None
         self.editors: EditorController | None = None
         self.browser: RemoteBrowser | None = None
+        self._delete_job: DeleteJob | None = None
+        self._delete_dialog: DeleteProgressDialog | None = None
         self._remote_req_seq = 0
         self._pending_remote: dict | None = None
         self.status_state = "connecting"
@@ -407,6 +410,7 @@ class SessionPage(QWidget):
         self.connected = False
         self._cancel_remote_request()
         self._shutdown_editors()
+        self._cancel_delete_job()
         # panel lokalny pozostaje użyteczny; panel zdalny i operacje SSH są niedostępne
         self.remote_pane.set_connected(False)
         try:
@@ -478,6 +482,7 @@ class SessionPage(QWidget):
         self.connected = False
         self._cancel_remote_request()
         self._shutdown_editors()
+        self._cancel_delete_job()
         if self.browser is not None:
             try:
                 self.browser.stop()
@@ -956,40 +961,81 @@ class SessionPage(QWidget):
         if count > 6:
             preview += f"\n… i {count - 6} więcej"
         detail = "Tej operacji nie można cofnąć. Zawartość zaznaczonych katalogów również zostanie usunięta.\n\n" + preview
+        if self._delete_job is not None:
+            self.toast.emit("Trwa już usuwanie elementów — poczekaj na zakończenie lub anuluj.", "info")
+            return
         if not confirm(self, title, message, detail, confirm_text="Usuń trwale", cancel_text="Anuluj", danger=True):
             return
+        self._start_delete_job(side, entries)
 
-        errors: list[str] = []
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        for entry in entries:
+    def _start_delete_job(self, side: str, entries: list[FileEntry]) -> None:
+        job = DeleteJob(side, entries, core=self.core)
+        dialog = DeleteProgressDialog(self, side, [e.name for e in entries], on_cancel=job.cancel)
+        job.progress.connect(self._on_delete_progress)
+        job.finished.connect(self._on_delete_finished)
+        self._delete_job = job
+        self._delete_dialog = dialog
+        dialog.show()
+        dialog.raise_()
+        job.start()
+
+    def _on_delete_progress(self, removed: int, path: str) -> None:
+        if self._delete_dialog is not None:
+            self._delete_dialog.set_progress(removed, path)
+
+    def _on_delete_finished(self, result: object) -> None:
+        self._delete_job = None
+        dialog, self._delete_dialog = self._delete_dialog, None
+        if dialog is not None:
             try:
-                if side == "local":
-                    localfs.local_delete(entry.path)
-                else:
-                    with self.core.sftp_lock:
-                        remote_remove_tree(self.core.sftp, entry.path)
-            except Exception as exc:  # noqa: BLE001
-                self._check_io_error(exc)
-                errors.append(f"{entry.name}: {friendly_fs_error(exc, entry.path)}")
-        QApplication.restoreOverrideCursor()
+                dialog.dismiss()
+            except Exception:
+                pass
+        if not isinstance(result, dict):
+            return
+        side = str(result.get("side") or "")
+        removed = int(result.get("removed") or 0)
+        errors = list(result.get("errors") or [])
+        cancelled = bool(result.get("cancelled"))
+        word = plural_pl(removed, "element", "elementy", "elementów")
 
         if side == "local":
             if self.local_path:
                 self.navigate_local(self.local_path, silent=True, keep_selection=True)
+                self.local_pane.focus_table()
         elif self.connected and self.remote_path:
             self.navigate_remote(self.remote_path, silent=True, keep_selection=True, focus_table=True)
 
         if errors:
-            show_error(
-                self,
-                "Nie udało się usunąć wszystkich elementów",
-                f"Usunięto {count - len(errors)} z {count} {plural_pl(count, 'elementu', 'elementów', 'elementów')}.",
-                "\n".join(errors[:10]),
-            )
+            if cancelled:
+                message = f"Anulowano usuwanie. Usunięto {removed} {word}; wystąpiły błędy:"
+            else:
+                message = f"Usunięto {removed} {word}, ale część operacji zakończyła się błędem:"
+            show_error(self, "Nie udało się usunąć wszystkich elementów", message, "\n".join(str(e) for e in errors[:10]))
+        elif cancelled:
+            self.toast.emit(f"Anulowano usuwanie — usunięto {removed} {word}.", "warning")
         else:
-            self.toast.emit(f"Usunięto {count} {plural_pl(count, 'element', 'elementy', 'elementów')}.", "success")
-            if side == "local":
-                pane.focus_table()
+            self.toast.emit(f"Usunięto {removed} {word}.", "success")
+
+    def _cancel_delete_job(self) -> None:
+        """Zatrzymuje usuwanie w tle (przy zamykaniu sesji lub utracie połączenia)."""
+        job, self._delete_job = self._delete_job, None
+        dialog, self._delete_dialog = self._delete_dialog, None
+        if job is not None:
+            try:
+                job.cancel()
+            except Exception:
+                pass
+            for sig, slot in ((job.progress, self._on_delete_progress), (job.finished, self._on_delete_finished)):
+                try:
+                    sig.disconnect(slot)
+                except Exception:
+                    pass
+        if dialog is not None:
+            try:
+                dialog.dismiss()
+            except Exception:
+                pass
 
     # ---------------------------------------------------------------- uprawnienia --
     def change_permissions(self) -> None:

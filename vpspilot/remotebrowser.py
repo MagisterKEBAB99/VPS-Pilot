@@ -75,10 +75,16 @@ class RemoteBrowser(QObject):
                 norm, entries = self._core.list_dir(path)
             except Exception as exc:  # noqa: BLE001
                 if not self._stop.is_set() and token == self._latest_token:
-                    self.listFailed.emit(token, exc)
+                    try:
+                        self.listFailed.emit(token, exc)
+                    except RuntimeError:
+                        pass
                 continue
             if not self._stop.is_set() and token == self._latest_token:
-                self.listed.emit(token, (norm, entries))
+                try:
+                    self.listed.emit(token, (norm, entries))
+                except RuntimeError:
+                    pass
 
     # -- wątki wolnego miejsca (df) -----------------------------------------
     def _free_space_worker(self, token: int, path: str) -> None:
@@ -92,4 +98,7 @@ class RemoteBrowser(QObject):
         except Exception:
             free = None
         if not self._stop.is_set() and token == self._latest_token:
-            self.freeSpace.emit(token, free)
+            try:
+                self.freeSpace.emit(token, free)
+            except RuntimeError:
+                pass

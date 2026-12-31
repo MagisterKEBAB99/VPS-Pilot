@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from tests.util import pump, remote_goto, wait_queue, wait_remote, wait_until
+from tests.util import pump, remote_goto, wait_delete, wait_queue, wait_remote, wait_until
 
 
 def names_of(pane) -> list[str]:
@@ -113,7 +113,7 @@ def test_local_and_remote_file_operations(gui_env):
     page.remote_pane.select_paths(["/var/www/zmieniony"])
     gui_env.confirms.append(True)
     page.delete_selected("remote")
-    wait_remote(page)
+    wait_delete(page)
     assert not (www / "zmieniony").exists()
 
     # zmiana nazwy i usuwanie lokalne
@@ -128,6 +128,7 @@ def test_local_and_remote_file_operations(gui_env):
     assert page.local_pane.selected_paths() == [str(new)]
     gui_env.confirms.append(True)
     page.delete_selected("local")
+    wait_delete(page)
     assert not new.exists()
 
     # anulowanie usuwania nie zmienia niczego
