@@ -1,0 +1,17 @@
+[DesktopEntry]
+Type=Application
+Version=1.0
+Name=VPS Pilot
+Name[pl]=VPS Pilot
+GenericName=SFTP & SSH Client
+GenericName[pl]=Klient SFTP i SSH
+Comment=Dwupanelowy menedżer plików SFTP z terminalem SSH
+Comment[en]=Dual-pane SFTP file manager with SSH terminal
+Comment[pl]=Dwupanelowy menedżer plików SFTP z terminalem SSH
+Exec=@EXEC@
+Icon=vps-pilot
+Terminal=false
+Categories=Network;FileTransfer;RemoteAccess;
+Keywords=ssh;sftp;vps;scp;terminal;ftp;serwer;
+StartupNotify=true
+StartupWMClass=vps-pilot

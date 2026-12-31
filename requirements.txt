@@ -1,0 +1,8 @@
+# Zależności VPS Pilot.
+# Na Arch Linux możesz zainstalować je z repozytoriów:
+#   sudo pacman -S --needed python pyside6 python-paramiko python-pyte python-cryptography
+# albo pozwolić install.sh utworzyć środowisko .venv na podstawie tego pliku.
+PySide6>=6.5
+paramiko>=3.4
+pyte>=0.8.1
+cryptography>=42

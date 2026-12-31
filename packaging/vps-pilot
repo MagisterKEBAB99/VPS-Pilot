@@ -1,0 +1,4 @@
+#!/bin/sh
+# Systemowy launcher VPS Pilot (instalowany przez PKGBUILD do /usr/bin).
+export PYTHONPATH="/usr/lib/vps-pilot${PYTHONPATH:+:$PYTHONPATH}"
+exec /usr/bin/python -m vpspilot "$@"

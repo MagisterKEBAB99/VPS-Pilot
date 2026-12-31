@@ -1,0 +1,1 @@
+"""Komponenty interfejsu VPS Pilot."""

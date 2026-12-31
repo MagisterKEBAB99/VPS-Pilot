@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#162a45"/>
+      <stop offset="1" stop-color="#091221"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><rect x="12" y="12" width="232" height="232" rx="56"/></clipPath>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#bg)"/>
+  <g clip-path="url(#clip)">
+    <circle cx="128" cy="128" r="92" fill="url(#glow)"/>
+    <path d="M12 60 C 70 20, 190 18, 244 62 L 244 12 L 12 12 Z" fill="#ffffff" opacity="0.035"/>
+  </g>
+  <rect x="13.5" y="13.5" width="229" height="229" rx="54.5" fill="none" stroke="#2c4a6c" stroke-width="3"/>
+  <g fill="none" stroke="url(#ring)" stroke-width="15" stroke-linecap="round">
+    <path d="M 41.3 112.7 A 88 88 0 0 1 210.7 97.9"/>
+    <path d="M 214.7 143.3 A 88 88 0 0 1 45.3 158.1"/>
+  </g>
+  <path d="M 217.5 116.7 L 222.9 93.5 L 198.5 102.3 Z" fill="#38bdf8" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 38.5 139.3 L 57.5 153.7 L 33.1 162.6 Z" fill="#2dd4bf" stroke="#2dd4bf" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 98 104 L 128 128 L 98 152" fill="none" stroke="#f2f8ff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 140 153 L 168 153" fill="none" stroke="#2dd4bf" stroke-width="15" stroke-linecap="round"/>
+</svg>
