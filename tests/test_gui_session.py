@@ -73,6 +73,41 @@ def test_connect_and_navigation(gui_env):
     assert gui_env.errors == []
 
 
+def test_new_file_local_and_remote(gui_env):
+    page = gui_env.page
+    local = gui_env.local
+    www = gui_env.www
+    assert page.local_pane.new_file_btn.isEnabled()
+    assert page.remote_pane.new_file_btn.isEnabled()
+    assert "Nowy plik" in page.local_pane.new_file_btn.toolTip()
+
+    # przycisk w panelu lokalnym tworzy pusty plik i zaznacza go
+    gui_env.texts.append("z_przycisku.txt")
+    page.local_pane.new_file_btn.click()
+    created = local / "z_przycisku.txt"
+    assert created.is_file() and created.read_bytes() == b""
+    assert page.local_pane.selected_paths() == [str(created)]
+
+    # przycisk w panelu zdalnym tworzy plik na serwerze
+    gui_env.texts.append("config.yml")
+    page.remote_pane.new_file_btn.click()
+    assert (www / "config.yml").is_file() and (www / "config.yml").read_bytes() == b""
+    wait_remote(page)
+    assert page.remote_pane.selected_paths() == ["/var/www/config.yml"]
+
+    # plik z kropką na początku nazwy i w podkatalogu lokalnym
+    gui_env.texts.append(".env.local")
+    page.new_file("local")
+    assert (local / ".env.local").is_file()
+    assert page.local_pane.selected_paths() == [str(local / ".env.local")]
+
+    # walidacja nazw: istniejące elementy są odrzucane
+    assert page._validate_local_new_name("z_przycisku.txt", str(local)) is not None
+    assert page._validate_remote_new_name("config.yml", "/var/www") is not None
+    assert page._validate_remote_new_name("nowy.txt", "/var/www") is None
+    assert gui_env.errors == []
+
+
 def test_local_and_remote_file_operations(gui_env):
     page = gui_env.page
     local = gui_env.local

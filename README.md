@@ -27,7 +27,7 @@ Po uruchomieniu: **Nowe połączenie** → host, port, użytkownik i hasło lub 
 - **Profile połączeń** — nazwa, host, port, użytkownik, hasło lub klucz prywatny (OpenSSH/PEM: RSA, ECDSA, Ed25519), katalog startowy lokalny i zdalny, szyfrowane zapamiętywanie haseł, wyszukiwanie, edycja, duplikowanie i usuwanie profili.
 - **Szybkie połączenie** — połączenie bez zapisywania profilu (opcjonalnie można je zapisać).
 - **Dwupanelowy menedżer plików** — komputer lokalny po lewej, serwer VPS po prawej; osobne stosy nawigacji, pasek ścieżki (wpisywanie ścieżek, `~`, ścieżki względne), sortowanie po kolumnach, zaznaczanie wielokrotne, skrót do katalogu domowego.
-- **Pełen zestaw operacji** — nowy folder, zmiana nazwy, trwałe usuwanie rekurencyjne (w tle, z oknem postępu i przyciskiem **Anuluj** — również dużych katalogów), uprawnienia `chmod` w wygodnym oknie (checkboxy + tryb ósemkowy), kopiowanie ścieżek, otwieranie plików lokalnych w aplikacji systemowej, wolne miejsce na dysku lokalnym i zdalnym (`df`).
+- **Pełen zestaw operacji** — nowy folder, **nowy plik** (pusty plik w bieżącym katalogu panelu lokalnego lub zdalnego), zmiana nazwy, trwałe usuwanie rekurencyjne (w tle, z oknem postępu i przyciskiem **Anuluj** — również dużych katalogów), uprawnienia `chmod` w wygodnym oknie (checkboxy + tryb ósemkowy), kopiowanie ścieżek, otwieranie plików lokalnych w aplikacji systemowej, wolne miejsce na dysku lokalnym i zdalnym (`df`).
 - **Otwórz w… (edytory jak w Dolphinie)** — menu „Otwórz w: &lt;domyślny edytor&gt;” oraz podmenu z Kate, Code - OSS/VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim i „Inny program…”. Pliki zdalne są pobierane do katalogu roboczego, a każdy zapis w edytorze jest automatycznie wysyłany na serwer.
 - **Transfery** — wysyłanie i pobieranie plików oraz całych katalogów (również pustych), dwa równoległe transfery, pasek postępu, prędkość, anulowanie, ponawianie, czyszczenie ukończonych, obsługa konfliktów nazw (pomiń / nadpisz wszystkie / anuluj). Pliki są przesyłane przez plik tymczasowy i atomowo podmieniane, więc przerwany transfer nie uszkadza istniejącego pliku. Kolejka obsługuje też tysiące plików naraz — panel pokazuje ograniczone okno zadań (aktywne + najnowsze zakończone/błędy), a wszystkie pliki są przetwarzane w tle.
 - **Drag & drop** — przeciągnij pliki z menedżera systemowego na prawy panel (wysyłka), z lewego panelu na prawy (wysyłka), z prawego na lewy (pobieranie). Działa też w drugą stronę: pliki zdalne można przeciągnąć na panel lokalny.
@@ -115,6 +115,7 @@ Konfiguracja i zapisane połączenia znajdują się w `~/.config/vps-pilot` i ni
 | `F5` | Wyślij zaznaczone na serwer (gdy aktywna tabela plików) |
 | `F6` | Pobierz zaznaczone z serwera |
 | `F7` | Nowy folder w aktywnym panelu |
+| `Shift+F7` | Nowy plik w aktywnym panelu |
 | `F2` | Zmień nazwę zaznaczonego elementu (jeden) |
 | `Delete` | Usuń zaznaczone elementy (z potwierdzeniem) |
 | `Backspace` | Katalog nadrzędny w aktywnym panelu |

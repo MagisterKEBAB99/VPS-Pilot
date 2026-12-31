@@ -282,6 +282,8 @@ class SessionPage(QWidget):
         rp.upRequested.connect(lambda: self.go_up("remote"))
         lp.refreshRequested.connect(lambda: self.refresh_local())
         rp.refreshRequested.connect(lambda: self.refresh_remote())
+        lp.newFileRequested.connect(lambda: self.new_file("local"))
+        rp.newFileRequested.connect(lambda: self.new_file("remote"))
         lp.newFolderRequested.connect(lambda: self.new_folder("local"))
         rp.newFolderRequested.connect(lambda: self.new_folder("remote"))
         lp.rootRequested.connect(self._on_local_root_requested)
@@ -301,6 +303,7 @@ class SessionPage(QWidget):
                 ("F5", self.upload_selected),
                 ("F6", self.download_selected),
                 ("F7", lambda s=side: self.new_folder(s)),
+                ("Shift+F7", lambda s=side: self.new_file(s)),
                 ("F2", lambda s=side: self.rename_selected(s)),
                 ("Delete", lambda s=side: self.delete_selected(s)),
                 ("Backspace", lambda s=side: self.go_up(s)),
@@ -819,6 +822,69 @@ class SessionPage(QWidget):
                 pass
         return None
 
+    # --------------------------------------------------------------- nowy plik --
+    def new_file(self, side: str) -> None:
+        """Tworzy pusty plik w bieżącym katalogu panelu lokalnego lub zdalnego."""
+        if side == "local":
+            if not self.local_path:
+                return
+            directory = self.local_path
+            name = ask_text(
+                self,
+                "Nowy plik",
+                directory,
+                "Nazwa nowego pliku",
+                text="nowy-plik.txt",
+                ok_text="Utwórz",
+                icon_name="file-plus",
+                validator=lambda v: self._validate_local_new_name(v, directory),
+            )
+            if name is None:
+                return
+            target = os.path.join(directory, name)
+            try:
+                with open(target, "xb"):
+                    pass
+            except Exception as exc:  # noqa: BLE001
+                show_error(self, "Nie udało się utworzyć pliku", friendly_fs_error(exc, target))
+                return
+            self.navigate_local(self.local_path, silent=True, select_paths=[target])
+            self.toast.emit(f"Utworzono plik „{name}”.", "success")
+            self.local_pane.focus_table()
+            return
+
+        if not self._ensure_connected() or not self.remote_path:
+            return
+        directory = self.remote_path
+        name = ask_text(
+            self,
+            "Nowy plik na serwerze",
+            directory,
+            "Nazwa nowego pliku",
+            text="nowy-plik.txt",
+            ok_text="Utwórz",
+            icon_name="file-plus",
+            validator=lambda v: self._validate_remote_new_name(v, directory),
+        )
+        if name is None or not self._ensure_connected():
+            return
+        target = posixpath.join(directory, name)
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            with self.core.sftp_lock:
+                if remote_exists(self.core.sftp, target):
+                    raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), target)
+                handle = self.core.sftp.open(target, "wb")
+                handle.close()
+        except Exception as exc:  # noqa: BLE001
+            QApplication.restoreOverrideCursor()
+            self._check_io_error(exc)
+            show_error(self, "Nie udało się utworzyć pliku na serwerze", friendly_fs_error(exc, target))
+            return
+        QApplication.restoreOverrideCursor()
+        self.navigate_remote(directory, silent=True, select_paths=[target], focus_table=True)
+        self.toast.emit(f"Utworzono plik „{name}” na serwerze.", "success")
+
     # ------------------------------------------------------------- nowy folder --
     def new_folder(self, side: str) -> None:
         if side == "local":
@@ -1140,6 +1206,8 @@ class SessionPage(QWidget):
                     act_open.triggered.connect(lambda _c=False: self.activate("local", single))
                     self._add_open_with_actions(menu, "local", single)
             menu.addSeparator()
+            act_new_file = menu.addAction(make_icon("file-plus", ACCENT, 15), "Nowy plik")
+            act_new_file.triggered.connect(lambda _c=False: self.new_file("local"))
             act_new = menu.addAction(make_icon("folder-plus", ACCENT, 15), "Nowy folder")
             act_new.triggered.connect(lambda _c=False: self.new_folder("local"))
             if entries:
@@ -1161,6 +1229,8 @@ class SessionPage(QWidget):
             if single is not None and not single.is_dir:
                 self._add_open_with_actions(menu, "remote", single)
             menu.addSeparator()
+            act_new_file = menu.addAction(make_icon("file-plus", ACCENT, 15), "Nowy plik")
+            act_new_file.triggered.connect(lambda _c=False: self.new_file("remote"))
             act_new = menu.addAction(make_icon("folder-plus", ACCENT, 15), "Nowy folder")
             act_new.triggered.connect(lambda _c=False: self.new_folder("remote"))
             if entries:

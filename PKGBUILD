@@ -1,6 +1,6 @@
 # Maintainer: VPS Pilot <vps-pilot@localhost>
 pkgname=vps-pilot
-pkgver=1.0.3
+pkgver=1.0.4
 pkgrel=1
 pkgdesc="Dwupanelowy klient SFTP i SSH z terminalem, w stylu WinSCP (PySide6)"
 arch=('any')
