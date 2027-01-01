@@ -1,6 +1,6 @@
 # Maintainer: VPS Pilot <vps-pilot@localhost>
 pkgname=vps-pilot
-pkgver=1.0.4
+pkgver=1.0.5
 pkgrel=1
 pkgdesc="Dwupanelowy klient SFTP i SSH z terminalem, w stylu WinSCP (PySide6)"
 arch=('any')
@@ -12,7 +12,7 @@ sha256sums=()
 package() {
   local src="$startdir"
 
-  # Pakiet Pythona (bez testów i skryptów deweloperskich)
+  # Pakiet Pythona (bez testĂłw i skryptĂłw deweloperskich)
   install -d "$pkgdir/usr/lib/vps-pilot"
   cp -r "$src/vpspilot" "$pkgdir/usr/lib/vps-pilot/vpspilot"
   find "$pkgdir/usr/lib/vps-pilot/vpspilot" -type d -name '__pycache__' -prune -exec rm -rf {} +

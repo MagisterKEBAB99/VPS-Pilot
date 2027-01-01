@@ -107,7 +107,7 @@ def describe_connect_error(exc: BaseException, host: str, port: int) -> str:
         return (
             f"Klucz hosta dla {host} nie zgadza się z zapisanym w known_hosts. "
             "Połączenie przerwano ze względów bezpieczeństwa. Jeśli zmiana klucza jest oczekiwana, "
-            "usuń stary wpis z ~/.ssh/known_hosts lub ~/.config/vps-pilot/known_hosts."
+            "usuń stary wpis z ~/.ssh/known_hosts lub z known_hosts w katalogu konfiguracji VPS Pilot."
         )
     if isinstance(exc, AuthenticationException):
         return "Nieprawidłowy login, hasło lub hasło klucza prywatnego."

@@ -54,7 +54,56 @@ _KNOWN_EDITORS: tuple[tuple[str, str, bool, str], ...] = (
     ("Vim", "vim", True, "vim"),
     ("Neovim", "nvim", True, "nvim"),
 )
+
+# Edytory rozpoznawane na Windows (kolejność = kolejność w menu „Otwórz w”).
+_WINDOWS_EDITORS: tuple[tuple[str, str, bool, str], ...] = (
+    ("Visual Studio Code", "code", False, "vscode"),
+    ("VSCodium", "codium", False, "vscodium"),
+    ("Notepad++", "notepad++", False, None),
+    ("Sublime Text", "sublime_text", False, None),
+    ("Notatnik", "notepad", False, None),
+    ("Micro", "micro", True, "micro"),
+    ("Vim", "vim", True, "vim"),
+    ("Neovim", "nvim", True, "nvim"),
+)
+
+# Typowe lokalizacje instalacji programów na Windows (gdy nie ma ich w PATH).
+_WINDOWS_EDITOR_PATHS: dict[str, tuple[str, ...]] = {
+    "code": (
+        r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe",
+        r"%PROGRAMFILES%\Microsoft VS Code\Code.exe",
+        r"%PROGRAMFILES(X86)%\Microsoft VS Code\Code.exe",
+    ),
+    "codium": (
+        r"%LOCALAPPDATA%\Programs\VSCodium\VSCodium.exe",
+        r"%PROGRAMFILES%\VSCodium\VSCodium.exe",
+    ),
+    "notepad++": (
+        r"%PROGRAMFILES%\Notepad++\notepad++.exe",
+        r"%PROGRAMFILES(X86)%\Notepad++\notepad++.exe",
+    ),
+    "sublime_text": (
+        r"%PROGRAMFILES%\Sublime Text\sublime_text.exe",
+        r"%PROGRAMFILES%\Sublime Text 3\sublime_text.exe",
+        r"%PROGRAMFILES(X86)%\Sublime Text\sublime_text.exe",
+    ),
+}
 _TUI_NAMES = {"vim", "nvim", "vi", "micro", "nano", "hx", "helix"}
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _windows_editor_path(exe: str) -> str | None:
+    """Szuka programu w typowych katalogach instalacji na Windows."""
+    if not _is_windows():
+        return None
+    for template in _WINDOWS_EDITOR_PATHS.get(exe.lower(), ()):
+        candidate = os.path.expandvars(template)
+        if "%" not in candidate and os.path.isfile(candidate):
+            return candidate
+    return None
 
 
 @dataclass(frozen=True)
@@ -80,6 +129,13 @@ def find_terminal() -> list[str] | None:
         path = _which(name)
         if path:
             return [path, *args]
+    if _is_windows():
+        # Windows Terminal, a gdy go brak — nowe okno konsoli przez cmd /c start.
+        wt = _which("wt")
+        if wt:
+            return [wt, "new-tab", "--"]
+        comspec = os.environ.get("COMSPEC") or "cmd.exe"
+        return [comspec, "/c", "start", ""]
     return None
 
 
@@ -95,7 +151,11 @@ def parse_custom_command(text: str) -> tuple[EditorSpec | None, str | None]:
     if not raw:
         return None, "Podaj nazwę programu lub pełną ścieżkę (np. gedit, mousepad)."
     try:
-        parts = shlex.split(raw, posix=True)
+        if _is_windows():
+            # posix=False zachowuje backslashe w ścieżkach Windows; zdejmujemy cudzysłowy.
+            parts = [p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in "\"'" else p for p in shlex.split(raw, posix=False)]
+        else:
+            parts = shlex.split(raw, posix=True)
     except ValueError as exc:
         return None, f"Nieprawidłowe polecenie: {exc}"
     if not parts:
@@ -114,10 +174,11 @@ def detect_editors(store=None) -> list[EditorSpec]:
     terminal = find_terminal()
     editors: list[EditorSpec] = []
     seen_paths: set[str] = set()
-    for name, exe, tui, icon_theme in _KNOWN_EDITORS:
+    known = _WINDOWS_EDITORS if _is_windows() else _KNOWN_EDITORS
+    for name, exe, tui, icon_theme in known:
         if tui and terminal is None:
             continue
-        path = _which(exe)
+        path = _which(exe) or _windows_editor_path(exe)
         if not path:
             continue
         real = os.path.normcase(os.path.realpath(path))
@@ -169,10 +230,14 @@ def _spawn(cmd: list[str], cwd: str | None) -> str:
             "cwd": cwd or None,
             "close_fds": True,
         }
-        if os.name != "nt":
-            kwargs["start_new_session"] = True
-        else:
+        if _is_windows():
             kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0)
+            cmd = list(cmd)
+            if cmd and cmd[0].lower().endswith((".cmd", ".bat")):
+                # Pliki wsadowe (np. code.cmd) trzeba uruchomić przez cmd.exe.
+                cmd = [os.environ.get("COMSPEC") or "cmd.exe", "/c", *cmd]
+        else:
+            kwargs["start_new_session"] = True
         subprocess.Popen(cmd, **kwargs)
     except OSError as exc:
         return f"Nie udało się uruchomić programu „{cmd[0]}”: {exc}"
@@ -275,10 +340,15 @@ class EditorController(QObject):
             _spec, err = parse_custom_command(text)
             return err
 
+        hint = (
+            "Wpisz nazwę programu z PATH lub pełną ścieżkę (np. notepad++, code). Plik zostanie dodany jako argument."
+            if _is_windows()
+            else "Wpisz nazwę programu z PATH lub pełną ścieżkę (np. gedit, mousepad, code). Plik zostanie dodany jako argument."
+        )
         text = ask_text(
             parent,
             "Otwórz w innym programie",
-            "Wpisz nazwę programu z PATH lub pełną ścieżkę (np. gedit, mousepad, code). Plik zostanie dodany jako argument.",
+            hint,
             "Polecenie programu",
             text="",
             ok_text="Otwórz",

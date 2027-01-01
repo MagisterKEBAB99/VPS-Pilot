@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 from typing import Callable
 
 from PySide6.QtCore import (
@@ -420,7 +421,7 @@ class FilePane(QFrame):
         hl.setSpacing(10)
         if side == "local":
             badge_icon, badge_color = "monitor", ACCENT
-            title_text, subtitle_text = "KOMPUTER LOKALNY", os.uname().nodename if hasattr(os, "uname") else "Linux"
+            title_text, subtitle_text = "KOMPUTER LOKALNY", socket.gethostname() or "Komputer lokalny"
         else:
             badge_icon, badge_color = "server", ACCENT_TEAL
             title_text, subtitle_text = "SERWER VPS", "SFTP"

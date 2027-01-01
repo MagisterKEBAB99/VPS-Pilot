@@ -1,8 +1,9 @@
 """Konfiguracja aplikacji: profile połączeń, ustawienia i sejf haseł.
 
-Na Arch Linux dane trafiają do ``~/.config/vps-pilot`` (lub $XDG_CONFIG_HOME).
-Hasła są szyfrowane algorytmem Fernet (AES-128-CBC + HMAC), a klucz jest
-przechowywany w pliku ``secret.key`` z uprawnieniami 0600.
+Dane trafiają do ``~/.config/vps-pilot`` na Linuksie (lub $XDG_CONFIG_HOME)
+i do ``%APPDATA%\\vps-pilot`` na Windows. Hasła są szyfrowane algorytmem
+Fernet (AES-128-CBC + HMAC), a klucz jest przechowywany w pliku
+``secret.key`` (na systemach uniksowych z uprawnieniami 0600).
 """
 
 from __future__ import annotations
@@ -33,6 +34,10 @@ def config_dir() -> Path:
     override = os.environ.get("VPS_PILOT_CONFIG_DIR")
     if override:
         return Path(override).expanduser()
+    if os.name == "nt":
+        appdata = os.environ.get("APPDATA")
+        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
+        return base / APP_ID
     xdg = os.environ.get("XDG_CONFIG_HOME")
     base = Path(xdg).expanduser() if xdg else Path.home() / ".config"
     return base / APP_ID
@@ -42,6 +47,10 @@ def cache_dir() -> Path:
     override = os.environ.get("VPS_PILOT_CACHE_DIR")
     if override:
         return Path(override).expanduser()
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA")
+        base = Path(local) if local else Path.home() / "AppData" / "Local"
+        return base / APP_ID / "cache"
     xdg = os.environ.get("XDG_CACHE_HOME")
     base = Path(xdg).expanduser() if xdg else Path.home() / ".cache"
     return base / APP_ID

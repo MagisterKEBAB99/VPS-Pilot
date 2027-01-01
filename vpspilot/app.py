@@ -9,21 +9,30 @@ import sys
 from . import __version__
 
 
+def _ensure_std_streams() -> None:
+    """Tryb okienkowy na Windows (PyInstaller) nie ma stdout/stderr — podmień na devnull."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vps-pilot",
-        description="VPS Pilot — dwupanelowy klient SFTP i terminal SSH dla Linuksa.",
+        description="VPS Pilot — dwupanelowy klient SFTP i terminal SSH dla Linuksa i Windows.",
     )
     parser.add_argument("--version", action="version", version=f"VPS Pilot {__version__}")
     parser.add_argument(
         "--config-dir",
         metavar="KATALOG",
-        help="niestandardowy katalog konfiguracji (domyślnie ~/.config/vps-pilot)",
+        help="niestandardowy katalog konfiguracji (domyślnie ~/.config/vps-pilot lub %APPDATA%\\vps-pilot)",
     )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    _ensure_std_streams()
     args = build_parser().parse_args(argv)
     if args.config_dir:
         os.environ["VPS_PILOT_CONFIG_DIR"] = os.path.abspath(os.path.expanduser(args.config_dir))

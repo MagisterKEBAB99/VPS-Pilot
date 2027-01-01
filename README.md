@@ -1,7 +1,15 @@
 # VPS Pilot
 
-**Nowoczesny, dwupanelowy klient SFTP i SSH dla Arch Linux** — w duchu WinSCP, napisany w Pythonie z PySide6 (Qt 6).
+**Nowoczesny, dwupanelowy klient SFTP i SSH dla Arch Linux i Windows** — w duchu WinSCP, napisany w Pythonie z PySide6 (Qt 6).
 Zarządzaj plikami na VPS po SFTP, przesyłaj je w obie strony z kolejką i postępem, a równolegle pracuj w terminalu SSH — wszystko w jednym ciemnym interfejsie.
+
+## Szybki start (Windows)
+
+Pobierz gotowy plik **[VPS-Pilot.exe z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** (`VPS-Pilot-1.0.5-windows-x64.zip`), rozpakuj archiwum i uruchom `VPS-Pilot.exe` — nie wymaga instalacji Pythona ani uprawnień administratora.
+
+> Plik nie jest podpisany certyfikatem, więc SmartScreen może pokazać „Windows chronił komputer”. Wybierz **Więcej informacji → Uruchom mimo to**.
+
+Wersja przenośna (bez instalacji): uruchom `VPS-Pilot.exe` z dowolnego katalogu. Konfiguracja i zapisane połączenia trafiają do `%APPDATA%\vps-pilot`, a pliki robocze edycji do `%LOCALAPPDATA%\vps-pilot\cache`. Szczegóły budowania ze źródeł: [Instalacja na Windows](#instalacja-na-windows).
 
 ## Szybki start (Arch Linux)
 
@@ -28,13 +36,14 @@ Po uruchomieniu: **Nowe połączenie** → host, port, użytkownik i hasło lub 
 - **Szybkie połączenie** — połączenie bez zapisywania profilu (opcjonalnie można je zapisać).
 - **Dwupanelowy menedżer plików** — komputer lokalny po lewej, serwer VPS po prawej; osobne stosy nawigacji, pasek ścieżki (wpisywanie ścieżek, `~`, ścieżki względne), sortowanie po kolumnach, zaznaczanie wielokrotne, skrót do katalogu domowego.
 - **Pełen zestaw operacji** — nowy folder, **nowy plik** (pusty plik w bieżącym katalogu panelu lokalnego lub zdalnego), zmiana nazwy, trwałe usuwanie rekurencyjne (w tle, z oknem postępu i przyciskiem **Anuluj** — również dużych katalogów), uprawnienia `chmod` w wygodnym oknie (checkboxy + tryb ósemkowy), kopiowanie ścieżek, otwieranie plików lokalnych w aplikacji systemowej, wolne miejsce na dysku lokalnym i zdalnym (`df`).
-- **Otwórz w… (edytory jak w Dolphinie)** — menu „Otwórz w: &lt;domyślny edytor&gt;” oraz podmenu z Kate, Code - OSS/VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim i „Inny program…”. Pliki zdalne są pobierane do katalogu roboczego, a każdy zapis w edytorze jest automatycznie wysyłany na serwer.
+- **Otwórz w… (edytory jak w Dolphinie)** — menu „Otwórz w: &lt;domyślny edytor&gt;” oraz podmenu z edytorami zainstalowanymi na komputerze: na Linuksie Kate, Code - OSS/VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim; na Windows Visual Studio Code, VSCodium, Notepad++, Sublime Text, Notatnik, Micro, Vim, Neovim (w Windows Terminal) oraz „Inny program…”. Pliki zdalne są pobierane do katalogu roboczego, a każdy zapis w edytorze jest automatycznie wysyłany na serwer.
 - **Transfery** — wysyłanie i pobieranie plików oraz całych katalogów (również pustych), dwa równoległe transfery, pasek postępu, prędkość, anulowanie, ponawianie, czyszczenie ukończonych, obsługa konfliktów nazw (pomiń / nadpisz wszystkie / anuluj). Pliki są przesyłane przez plik tymczasowy i atomowo podmieniane, więc przerwany transfer nie uszkadza istniejącego pliku. Kolejka obsługuje też tysiące plików naraz — panel pokazuje ograniczone okno zadań (aktywne + najnowsze zakończone/błędy), a wszystkie pliki są przetwarzane w tle.
 - **Drag & drop** — przeciągnij pliki z menedżera systemowego na prawy panel (wysyłka), z lewego panelu na prawy (wysyłka), z prawego na lewy (pobieranie). Działa też w drugą stronę: pliki zdalne można przeciągnąć na panel lokalny.
 - **Terminal SSH** — pełny emulator ANSI/VT (pyte) na kanale powłoki: 16 kolorów, 256 kolorów i truecolor, pogrubienie/kursywa/podkreślenie, historia 5000 linii, przewijanie kółkiem, zaznaczanie tekstu myszą (także dwuklikiem), kopiowanie/wklejanie, obsługa `SIGWINCH` przy zmianie rozmiaru okna.
 - **Wiele sesji** — wiele otwartych połączeń w zakładkach, osobny stan każdej sesji, zamykanie z ostrzeżeniem przy aktywnych transferach, przywracanie geometrii okna.
 - **Bezpieczeństwo** — weryfikacja kluczy hostów (TOFU z odciskiem SHA-256 i zapisem w `known_hosts`), hasła szyfrowane lokalnie (Fernet), restrykcyjne uprawnienia plików konfiguracji.
 - **Arch Linux** — instalator użytkownika (`install.sh`), natywny `PKGBUILD` (`makepkg -si`), wpis `.desktop`, ikony hicolor, launcher w `/usr/bin` lub `~/.local/bin`.
+- **Windows** — samodzielny plik `VPS-Pilot.exe` (PyInstaller, jeden plik, bez konsoli i bez instalacji Pythona), ikona aplikacji i metadane wersji w pliku EXE, skrypt budujący `packaging\windows\build.ps1` oraz archiwum ZIP w wydaniach na GitHubie.
 
 ### Zrzuty ekranu
 
@@ -99,6 +108,41 @@ rm -rf .venv            # opcjonalnie: usuń środowisko utworzone przez instala
 
 Konfiguracja i zapisane połączenia znajdują się w `~/.config/vps-pilot` i nie są usuwane automatycznie.
 
+## Instalacja na Windows
+
+Wymagania: Windows 10/11 (x64). Do uruchomienia gotowego pliku nie trzeba nic instalować poza samym `VPS-Pilot.exe` z wydania na GitHubie.
+
+### Sposób 1 — gotowy plik z wydania
+
+1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.5-windows-x64.zip`.
+2. Rozpakuj archiwum w dowolnym katalogu (np. `C:\Program Files\VPS Pilot` lub na pulpicie).
+3. Uruchom `VPS-Pilot.exe`. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
+4. Opcjonalnie przypnij `VPS-Pilot.exe` do paska zadań lub utwórz skrót na pulpicie.
+
+### Sposób 2 — uruchomienie ze źródeł (Python 3.10+)
+
+```powershell
+git clone https://github.com/MagisterKEBAB99/VPS-Pilot.git
+cd VPS-Pilot
+
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m vpspilot
+```
+
+### Sposób 3 — samodzielny `VPS-Pilot.exe` (PyInstaller)
+
+```powershell
+git clone https://github.com/MagisterKEBAB99/VPS-Pilot.git
+cd VPS-Pilot
+
+powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+```
+
+Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje `dist\VPS-Pilot.exe` oraz `dist\VPS-Pilot-1.0.5-windows-x64.zip`. Plik EXE waży ok. 50 MB (w środku jest Qt 6 i Python), nie wymaga instalacji i działa też jako wersja przenośna.
+
+Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy usunięciu EXE.
+
 ## Pierwsze kroki
 
 1. Kliknij **Nowe połączenie** (lub **Szybkie połączenie**, jeśli nie chcesz zapisywać profilu).
@@ -132,10 +176,10 @@ Skróty `F2`, `F5`–`F7`, `Delete` i `Backspace` działają tylko wtedy, gdy fo
 
 ## Bezpieczeństwo
 
-- **Hasła** są zapisywane wyłącznie po zaznaczeniu odpowiedniej opcji. Trafiają do `~/.config/vps-pilot/secrets.json` w postaci zaszyfrowanej (Fernet: AES-128-CBC + HMAC-SHA256). Klucz szyfrujący leży w `~/.config/vps-pilot/secret.key` z uprawnieniami `0600`; katalog konfiguracji ma `0700`. Plik `connections.json` nigdy nie zawiera haseł ani fraz kluczy.
+- **Hasła** są zapisywane wyłącznie po zaznaczeniu odpowiedniej opcji. Na Linuksie trafiają do `~/.config/vps-pilot/secrets.json` (na Windows: `%APPDATA%\vps-pilot\secrets.json`) w postaci zaszyfrowanej (Fernet: AES-128-CBC + HMAC-SHA256). Klucz szyfrujący leży w `secret.key` w tym samym katalogu; na Linuksie pliki sekretów mają uprawnienia `0600`, a katalog konfiguracji `0700` (na Windows pliki są chronione uprawnieniami profilu użytkownika w `%APPDATA%`). Plik `connections.json` nigdy nie zawiera haseł ani fraz kluczy.
 - Hasła można w ogóle nie zapisywać — aplikacja zapyta o nie przy każdym połączeniu (z opcją zapamiętania).
 - **Klucze prywatne** nie są kopiowane ani modyfikowane — aplikacja wczytuje je tylko do pamięci. Obsługiwane są klucze OpenSSH i PEM (RSA, ECDSA, Ed25519), także zaszyfrowane hasłem, oraz certyfikaty `*-cert.pub`. Pliki PuTTY `.ppk` trzeba przekonwertować: `puttygen klucz.ppk -O private-openssh -o ~/.ssh/id_ed25519`.
-- **Klucze hostów** są weryfikowane. Nieznany host wymaga potwierdzenia odcisku SHA-256; zaakceptowane klucze trafiają do `~/.config/vps-pilot/known_hosts` (0600). Zmiana klucza hosta jest traktowana jako błąd bezpieczeństwa (jak w OpenSSH). Aplikacja honoruje też `~/.ssh/known_hosts` i systemowy `/etc/ssh/ssh_known_hosts`.
+- **Klucze hostów** są weryfikowane. Nieznany host wymaga potwierdzenia odcisku SHA-256; zaakceptowane klucze trafiają do `known_hosts` w katalogu konfiguracji (`~/.config/vps-pilot/known_hosts` na Linuksie, `%APPDATA%\vps-pilot\known_hosts` na Windows; na Linuksie `0600`). Zmiana klucza hosta jest traktowana jako błąd bezpieczeństwa (jak w OpenSSH). Aplikacja honoruje też `~/.ssh/known_hosts` (na Windows `%USERPROFILE%\.ssh\known_hosts`) i systemowy `/etc/ssh/ssh_known_hosts` na Linuksie.
 - Uwaga: klucz sejfu chroni hasła przed przypadkowym odczytem (np. w kopii zapasowej lub przez innego użytkownika systemu), ale nie przed złośliwym kodem działającym jako zalogowany użytkownik. Do ochrony sprzętowej/agentowej używaj `ssh-agent` lub zewnętrznego menedżera sekretów.
 
 ## Terminal — szczegóły i ograniczenia
@@ -150,15 +194,17 @@ Skróty `F2`, `F5`–`F7`, `Delete` i `Backspace` działają tylko wtedy, gdy fo
 
 W menu kontekstowym pliku (prawy przycisk myszy) dostępne są pozycje jak w Dolphinie:
 
-- **`Otwórz w: <domyślny edytor>`** — uruchamia pierwszy wykryty edytor (np. `Otwórz w: Kate`),
-- **`Otwórz w ›`** — podmenu z zainstalowanymi edytorami: **Kate**, **Code - OSS**, **VSCodium**, **KWrite**, **Gedit**, **GNOME Text Editor**, **Mousepad**, **Micro**, **Vim**, **Neovim** oraz **Inny program…**.
+- **`Otwórz w: <domyślny edytor>`** — uruchamia pierwszy wykryty edytor (np. `Otwórz w: Kate` lub `Otwórz w: Visual Studio Code`),
+- **`Otwórz w ›`** — podmenu z zainstalowanymi edytorami i pozycją **Inny program…**:
+  - **Linux:** Kate, Code - OSS, VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim,
+  - **Windows:** Visual Studio Code, VSCodium, Notepad++, Sublime Text, Notatnik, Micro, Vim, Neovim.
 
-Wykrywane są tylko programy obecne w `PATH`. Edytory tekstowe (Micro, Vim, Neovim) są uruchamiane w emulatorze terminala — tak jak w Dolphinie — wybieranym spośród Konsole, Alacritty, Kitty, Foot, WezTerm, XTerm, GNOME Terminal, Xfce Terminal. Jeśli żaden emulator nie jest zainstalowany, te pozycje są ukrywane.
+Na Linuksie wykrywane są programy obecne w `PATH`. Edytory tekstowe (Micro, Vim, Neovim) są uruchamiane w emulatorze terminala — tak jak w Dolphinie — wybieranym spośród Konsole, Alacritty, Kitty, Foot, WezTerm, XTerm, GNOME Terminal, Xfce Terminal; jeśli żaden emulator nie jest zainstalowany, te pozycje są ukrywane. Na Windows wykrywane są programy z `PATH` oraz z typowych lokalizacji instalacji (np. `%LOCALAPPDATA%\Programs\Microsoft VS Code`, `%PROGRAMFILES%\Notepad++`, `Program Files\Sublime Text`); edytory TUI startują w **Windows Terminal** (`wt`), a gdy go brak — w nowym oknie konsoli (`cmd /c start`).
 
-**Inny program…** pozwala wpisać dowolne polecenie (np. `gedit --new-window` lub pełną ścieżkę). Program jest sprawdzany, zapamiętywany w `settings.json` (`custom_editors`) i od tej pory pojawia się w podmenu.
+**Inny program…** pozwala wpisać dowolne polecenie (np. `gedit --new-window` lub pełną ścieżkę; na Windows np. `notepad++ -multiInst` albo cytowaną ścieżkę `"C:\Program Files\...\program.exe"`). Program jest sprawdzany, zapamiętywany w `settings.json` (`custom_editors`) i od tej pory pojawia się w podmenu.
 
 - **Pliki lokalne** — edytor dostaje bezpośrednio ścieżkę lokalną.
-- **Pliki zdalne** — plik jest pobierany do katalogu roboczego `~/.cache/vps-pilot/edit/<sesja>/<hash>/<nazwa>`, otwierany w wybranym edytorze, a aplikacja obserwuje go (mtime, rozmiar, SHA-1). Po każdym zapisie zmiany są automatycznie wysyłane z powrotem na serwer przez kolejkę transferów (atomowa podmiana pliku, powiadomienie toast, błąd widoczny w kolejce). Ponowne „Otwórz w” dla tego samego pliku używa tego samego pliku roboczego, więc nie nadpisuje niezapisanych zmian. Katalog roboczy sesji jest usuwany przy zamykaniu karty.
+- **Pliki zdalne** — plik jest pobierany do katalogu roboczego (`~/.cache/vps-pilot/edit/<sesja>/<hash>/<nazwa>` na Linuksie, `%LOCALAPPDATA%\vps-pilot\cache\edit\<sesja>\<hash>\<nazwa>` na Windows), otwierany w wybranym edytorze, a aplikacja obserwuje go (mtime, rozmiar, SHA-1). Po każdym zapisie zmiany są automatycznie wysyłane z powrotem na serwer przez kolejkę transferów (atomowa podmiana pliku, powiadomienie toast, błąd widoczny w kolejce). Ponowne „Otwórz w” dla tego samego pliku używa tego samego pliku roboczego, więc nie nadpisuje niezapisanych zmian. Katalog roboczy sesji jest usuwany przy zamykaniu karty.
 
 ## Wydajność
 
@@ -172,20 +218,20 @@ Wykrywane są tylko programy obecne w `PATH`. Edytory tekstowe (Micro, Vim, Neov
 ## Konfiguracja i pliki
 
 ```
-~/.config/vps-pilot/
-├── connections.json   # profile połączeń (bez sekretów, 0600)
-├── secrets.json       # zaszyfrowane hasła/frazy kluczy (0600)
-├── secret.key         # klucz Fernet (0600)
-├── known_hosts        # zaakceptowane klucze hostów (0600)
-├── settings.json      # ostatnie katalogi, ostatnio używane profile, geometria okna, custom_editors
-└── ui/                # wygenerowane obrazki QSS (checkbox, strzałki sortowania)
+Linux: ~/.config/vps-pilot/                      Windows: %APPDATA%\vps-pilot\
+├── connections.json   # profile połączeń (bez sekretów)   ├── connections.json
+├── secrets.json       # zaszyfrowane hasła/frazy kluczy    ├── secrets.json
+├── secret.key         # klucz Fernet                       ├── secret.key
+├── known_hosts        # zaakceptowane klucze hostów        ├── known_hosts
+├── settings.json      # ustawienia, ostatnie katalogi      ├── settings.json
+└── ui/                # wygenerowane obrazki QSS           └── ui/
 
-~/.cache/vps-pilot/
-└── edit/<sesja>/…     # pliki robocze do edycji zdalnej (sprzątane przy zamknięciu sesji)
+Linux: ~/.cache/vps-pilot/        Windows: %LOCALAPPDATA%\vps-pilot\cache\
+└── edit/<sesja>/…                └── edit\<sesja>\…   # pliki robocze edycji zdalnej
 ```
 
-Katalog konfiguracji można zmienić zmienną `VPS_PILOT_CONFIG_DIR`, opcją `--config-dir KATALOG` lub przez `XDG_CONFIG_HOME`; katalog cache — przez `VPS_PILOT_CACHE_DIR` lub `XDG_CACHE_HOME`.
-Flagi uruchomienia: `vps-pilot --version`, `vps-pilot --help`.
+Katalog konfiguracji można zmienić zmienną `VPS_PILOT_CONFIG_DIR` lub opcją `--config-dir KATALOG`; na Linuksie działa też `XDG_CONFIG_HOME`, a na Windows domyślnie używane są `%APPDATA%` / `%LOCALAPPDATA%`. Katalog cache można zmienić przez `VPS_PILOT_CACHE_DIR` (na Linuksie też `XDG_CACHE_HOME`).
+Flagi uruchomienia: `vps-pilot --version`, `vps-pilot --help` (w wersji EXE: `VPS-Pilot.exe --version`).
 
 ## Architektura projektu
 
@@ -198,10 +244,11 @@ VpsPilot/
 │   ├── remotebrowser.py       # asynchroniczne listowanie SFTP (wspólny kanał) i wolne miejsce (df)
 │   ├── editors.py             # „Otwórz w…”: wykrywanie edytorów, uruchamianie, auto-upload edycji
 │   ├── transfers.py           # kolejka transferów (wspólny kanał SFTP, bloki 64 KiB, atomowa podmiana)
-│   ├── localfs.py             # lokalny FS, montowania Linuksa (/proc/self/mounts)
+│   ├── localfs.py             # lokalny FS: Linux (/proc/self/mounts), Windows (dyski, foldery użytkownika)
+│   ├── deletion.py            # nieblokujące usuwanie w tle (postęp, anulowanie)
 │   ├── formatting.py          # rozmiary, daty, uprawnienia, polska odmiana
 │   ├── icons.py, theme.py     # ikony SVG i motyw QSS
-│   ├── resources/             # logo SVG + ikony PNG
+│   ├── resources/             # logo SVG, ikony PNG, ikona Windows .ico
 │   └── widgets/
 │       ├── mainwindow.py      # okno główne, zakładki sesji, pasek statusu
 │       ├── sidebar.py         # lista profili (delegat rysujący karty)
@@ -211,11 +258,13 @@ VpsPilot/
 │       ├── session.py         # logika sesji i operacji na plikach
 │       ├── terminal.py        # emulator ANSI + kanał powłoki
 │       ├── transfers_panel.py # dolny panel kolejki
+│       ├── delete_dialog.py   # okno postępu usuwania
 │       ├── dialogs.py         # dialogi (błędy, potwierdzenia, chmod, klucz hosta)
 │       └── common.py          # przyciski, etykiety, toast, przełącznik
-├── tests/                     # testy jednostkowe i integracyjne
+├── tests/                     # testy jednostkowe i integracyjne (Linux i Windows)
 ├── scripts/                   # ikony i zrzuty ekranu
-├── packaging/                 # launcher systemowy i szablon .desktop
+├── packaging/                 # launcher systemowy i szablon .desktop (Linux)
+│   └── windows/               # PyInstaller: VPS-Pilot.spec, entry.py, build.ps1, ikona/version_info
 ├── install.sh                 # instalator dla Arch (użytkownik)
 ├── PKGBUILD                   # pakiet Arch (makepkg -si)
 ├── requirements.txt / pyproject.toml
@@ -227,27 +276,38 @@ VpsPilot/
 Projekt zawiera testy jednostkowe i integracyjne oparte o `pytest` (opcjonalne dla użytkownika aplikacji):
 
 ```bash
+# Linux / Arch
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pip install pytest pillow
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
 ```
 
-Jeśli platforma `offscreen` nie uruchomi się w Twoim środowisku (np. brak bibliotek GL), użyj wirtualnego ekranu: `sudo pacman -S --needed xorg-server-xvfb`, a potem `xvfb-run -a .venv/bin/python -m pytest -q`.
+```powershell
+# Windows (PowerShell)
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt pytest pillow pyinstaller
+$env:QT_QPA_PLATFORM = "offscreen"
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Jeśli platforma `offscreen` nie uruchomi się w Twoim środowisku na Linuksie (np. brak bibliotek GL), użyj wirtualnego ekranu: `sudo pacman -S --needed xorg-server-xvfb`, a potem `xvfb-run -a .venv/bin/python -m pytest -q`. Na Windows testy uruchamiają się bezpośrednio z `QT_QPA_PLATFORM=offscreen` (offscreen jest też używany przez skrypt zrzutów ekranu).
 
 Zrzuty ekranu w `screenshots/` są generowane przez `scripts/screenshot.py`. Ikony: `scripts/make_icons.py`.
 
 ## Rozwiązywanie problemów
 
 - **Długo wczytuje się katalog zdalny** — operacje sieciowe działają w tle; poczekaj na zakończenie wczytywania lub przejdź do innego katalogu. Jeśli informacja o wolnym miejscu się nie pojawia, serwer nie udostępnia `df` — nie wpływa to na przeglądanie plików.
-- **„Otwórz w” nie pokazuje Kate / Vima / Micro** — pokazywane są tylko programy znalezione w `PATH`; Micro/Vim/Neovim wymagają też emulatora terminala (np. `sudo pacman -S --needed konsole vim micro`). Inne programy dodasz przez „Inny program…”.
+- **„Otwórz w” nie pokazuje Kate / Vima / Micro (Linux)** — pokazywane są tylko programy znalezione w `PATH`; Micro/Vim/Neovim wymagają też emulatora terminala (np. `sudo pacman -S --needed konsole vim micro`). Inne programy dodasz przez „Inny program…”.
+- **„Otwórz w” na Windows nie pokazuje VS Code / Notepad++** — program musi być w `PATH` lub w standardowej lokalizacji instalacji (`%LOCALAPPDATA%\Programs\Microsoft VS Code`, `%PROGRAMFILES%\Notepad++`, `Program Files\Sublime Text`). Inne programy dodasz przez „Inny program…”, wpisując pełną ścieżkę w cudzysłowie, np. `"C:\Program Files\Notepad++\notepad++.exe"`.
+- **SmartScreen blokuje `VPS-Pilot.exe`** — plik nie jest podpisany certyfikatem; wybierz **Więcej informacji → Uruchom mimo to** albo zbuduj EXE samodzielnie skryptem `packaging\windows\build.ps1`.
 - **Edycja pliku zdalnego nie zapisuje zmian** — sprawdź kolejkę transferów (błąd zapisu) i uprawnienia pliku na serwerze; zmiany są wysyłane automatycznie po każdym zapisie w edytorze.
 - **`vps-pilot: command not found`** — dodaj `~/.local/bin` do `PATH` (`export PATH="$HOME/.local/bin:$PATH"` w `~/.bashrc`/`~/.zshrc`) lub uruchom `/usr/bin/vps-pilot` po instalacji przez `makepkg`.
 - **Brak polskich znaków / kwadraty zamiast liter** — zainstaluj czcionki: `sudo pacman -S --needed noto-fonts ttf-dejavu`. Aplikacja preferuje Inter / Noto Sans / Cantarell / DejaVu Sans.
 - **Dziwny wygląd okna na Waylandzie** — wymuś X11: `QT_QPA_PLATFORM=xcb vps-pilot` (wymaga `libxcb`/`xorg-xwayland`). Na X11 działa natywnie.
 - **`pip` długo pobiera PySide6** — użyj `./install.sh --system-deps` albo `makepkg -si`; pakiety systemowe są znacznie szybsze do zainstalowania.
 - **Klucz `.ppk` nie działa** — przekonwertuj: `puttygen klucz.ppk -O private-openssh -o ~/.ssh/id_ed25519`.
-- **„Klucz hosta nie zgadza się z zapisanym”** — host ma nowy klucz (np. reinstalacja VPS) albo doszło do ataku MITM. Zweryfikuj odcisk na serwerze, a potem usuń stary wpis z `~/.config/vps-pilot/known_hosts` lub `~/.ssh/known_hosts`.
+- **„Klucz hosta nie zgadza się z zapisanym”** — host ma nowy klucz (np. reinstalacja VPS) albo doszło do ataku MITM. Zweryfikuj odcisk na serwerze, a potem usuń stary wpis z `known_hosts` w katalogu konfiguracji (`~/.config/vps-pilot/known_hosts` na Linuksie, `%APPDATA%\vps-pilot\known_hosts` na Windows) lub z `~/.ssh/known_hosts`.
 - **Terminal pokazuje „Brak aktywnego połączenia SSH”** — połącz się ponownie i uruchom terminal przyciskiem **Uruchom ponownie**.
 - **`Permission denied (publickey)`** — sprawdź, czy klucz publiczny jest w `~/.ssh/authorized_keys` na serwerze, a plik prywatny ma uprawnienia `600`.
 

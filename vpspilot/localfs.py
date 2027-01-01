@@ -1,4 +1,4 @@
-"""Operacje na lokalnym systemie plików (Linux / Arch, z fallbackiem dla Windows)."""
+"""Operacje na lokalnym systemie plików (Linux i Windows)."""
 
 from __future__ import annotations
 
@@ -95,10 +95,14 @@ def local_roots() -> list[tuple[str, str, str]]:
 
     if os.name == "nt":
         add("Katalog domowy", home, "home")
+        for sub, label in (("Desktop", "Pulpit"), ("Documents", "Dokumenty"), ("Downloads", "Pobrane")):
+            candidate = os.path.join(home, sub)
+            if os.path.isdir(candidate):
+                add(label, candidate, "folder")
         for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
             drive = f"{letter}:\\"
             if os.path.exists(drive):
-                add(f"Dysk {letter}:", drive)
+                add(f"Dysk {letter}:", drive, "hard-drive")
         return roots
 
     # Linux (Arch i pochodne)

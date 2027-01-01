@@ -15,6 +15,7 @@ from vpspilot.models import FileEntry
 
 
 def test_detect_editors_lists_dolphin_like_editors(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(editor_module, "_is_windows", lambda: False)
     fake = {
         "kate": "/usr/bin/kate",
         "code": "/usr/bin/code",
@@ -45,6 +46,7 @@ def test_detect_editors_lists_dolphin_like_editors(qapp, tmp_path, monkeypatch):
 
 
 def test_custom_program_parsing_and_persistence(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(editor_module, "_is_windows", lambda: False)
     fake = {"gedit": "/usr/bin/gedit", "vim": "/usr/bin/vim", "konsole": "/usr/bin/konsole"}
     monkeypatch.setattr(editor_module, "_which", lambda name: fake.get(name))
 
