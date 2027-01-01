@@ -28,6 +28,7 @@ from .. import localfs
 from ..config import ConnectionProfile, ConnectionStore
 from ..deletion import DeleteJob
 from ..editors import EditorController, EditorSpec, editor_icon
+from ..fileops import FileOperationJob
 from ..ftpclient import FTPSession
 from ..formatting import (
     format_size,
@@ -58,6 +59,7 @@ from ..sshcore import (
 from ..transfers import TransferManager
 from .common import ElidedLabel, SegmentedControl, icon_button, style_menu
 from .delete_dialog import DeleteProgressDialog
+from .fileop_dialog import FileOperationDialog
 from .dialogs import (
     ask_conflict,
     ask_permissions,
@@ -102,6 +104,9 @@ class SessionPage(QWidget):
         self.browser: RemoteBrowser | None = None
         self._delete_job: DeleteJob | None = None
         self._delete_dialog: DeleteProgressDialog | None = None
+        self._fileop_job: FileOperationJob | None = None
+        self._fileop_dialog: FileOperationDialog | None = None
+        self._clipboard: dict | None = None
         self._remote_req_seq = 0
         self._pending_remote: dict | None = None
         self.status_state = "connecting"
@@ -320,6 +325,9 @@ class SessionPage(QWidget):
                 ("Delete", lambda s=side: self.delete_selected(s)),
                 ("Backspace", lambda s=side: self.go_up(s)),
                 ("Ctrl+L", pane.focus_path),
+                ("Ctrl+C", lambda s=side: self.copy_selection(s)),
+                ("Ctrl+X", lambda s=side: self.cut_selection(s)),
+                ("Ctrl+V", lambda s=side: self.paste_clipboard(s)),
             )
             for key, callback in bindings:
                 sc = QShortcut(QKeySequence(key), pane.table)
@@ -426,6 +434,7 @@ class SessionPage(QWidget):
         self._cancel_remote_request()
         self._shutdown_editors()
         self._cancel_delete_job()
+        self._cancel_fileop_job()
         # panel lokalny pozostaje użyteczny; panel zdalny i operacje SSH są niedostępne
         self.remote_pane.set_connected(False)
         try:
@@ -498,6 +507,7 @@ class SessionPage(QWidget):
         self._cancel_remote_request()
         self._shutdown_editors()
         self._cancel_delete_job()
+        self._cancel_fileop_job()
         if self.browser is not None:
             try:
                 self.browser.stop()
@@ -1225,11 +1235,22 @@ class SessionPage(QWidget):
                     act_open = menu.addAction(make_icon("external-link", MUTED, 15), "Otwórz")
                     act_open.triggered.connect(lambda _c=False: self.activate("local", single))
                     self._add_open_with_actions(menu, "local", single)
+                menu.addSeparator()
+                act_copy_items = menu.addAction(make_icon("copy", MUTED, 15), "Kopiuj")
+                act_copy_items.setShortcut(QKeySequence("Ctrl+C"))
+                act_copy_items.triggered.connect(lambda _c=False: self.copy_selection("local"))
+                act_cut_items = menu.addAction(make_icon("scissors", MUTED, 15), "Wytnij")
+                act_cut_items.setShortcut(QKeySequence("Ctrl+X"))
+                act_cut_items.triggered.connect(lambda _c=False: self.cut_selection("local"))
             menu.addSeparator()
             act_new_file = menu.addAction(make_icon("file-plus", ACCENT, 15), "Nowy plik")
             act_new_file.triggered.connect(lambda _c=False: self.new_file("local"))
             act_new = menu.addAction(make_icon("folder-plus", ACCENT, 15), "Nowy folder")
             act_new.triggered.connect(lambda _c=False: self.new_folder("local"))
+            act_paste = menu.addAction(make_icon("clipboard", MUTED, 15), "Wklej")
+            act_paste.setShortcut(QKeySequence("Ctrl+V"))
+            act_paste.setEnabled(bool(self._clipboard and self.local_path))
+            act_paste.triggered.connect(lambda _c=False: self.paste_clipboard("local"))
             if entries:
                 act_rename = menu.addAction(make_icon("pencil", MUTED, 15), "Zmień nazwę")
                 act_rename.setEnabled(single is not None)
@@ -1248,11 +1269,23 @@ class SessionPage(QWidget):
                 act_get.triggered.connect(lambda _c=False: self.download_selected())
             if single is not None and not single.is_dir:
                 self._add_open_with_actions(menu, "remote", single)
+            if entries:
+                menu.addSeparator()
+                act_copy_items = menu.addAction(make_icon("copy", MUTED, 15), "Kopiuj")
+                act_copy_items.setShortcut(QKeySequence("Ctrl+C"))
+                act_copy_items.triggered.connect(lambda _c=False: self.copy_selection("remote"))
+                act_cut_items = menu.addAction(make_icon("scissors", MUTED, 15), "Wytnij")
+                act_cut_items.setShortcut(QKeySequence("Ctrl+X"))
+                act_cut_items.triggered.connect(lambda _c=False: self.cut_selection("remote"))
             menu.addSeparator()
             act_new_file = menu.addAction(make_icon("file-plus", ACCENT, 15), "Nowy plik")
             act_new_file.triggered.connect(lambda _c=False: self.new_file("remote"))
             act_new = menu.addAction(make_icon("folder-plus", ACCENT, 15), "Nowy folder")
             act_new.triggered.connect(lambda _c=False: self.new_folder("remote"))
+            act_paste = menu.addAction(make_icon("clipboard", MUTED, 15), "Wklej")
+            act_paste.setShortcut(QKeySequence("Ctrl+V"))
+            act_paste.setEnabled(bool(self._clipboard and self.connected and self.remote_path))
+            act_paste.triggered.connect(lambda _c=False: self.paste_clipboard("remote"))
             if entries:
                 act_rename = menu.addAction(make_icon("pencil", MUTED, 15), "Zmień nazwę")
                 act_rename.setEnabled(single is not None)
@@ -1270,6 +1303,279 @@ class SessionPage(QWidget):
             act_refresh = menu.addAction(make_icon("refresh", MUTED, 15), "Odśwież")
             act_refresh.triggered.connect(lambda _c=False: self.refresh_remote())
         menu.exec(global_pos)
+
+    # ---------------------------------------------------- schowek plików ---
+    def _selected_file_items(self, side: str) -> list[dict]:
+        pane = self.local_pane if side == "local" else self.remote_pane
+        return [
+            {
+                "path": e.path,
+                "name": e.name,
+                "is_dir": bool(e.is_dir),
+                "size": int(e.size),
+            }
+            for e in pane.selected_entries()
+        ]
+
+    def copy_selection(self, side: str) -> None:
+        items = self._selected_file_items(side)
+        if not items:
+            return
+        self._clipboard = {"mode": "copy", "side": side, "items": items, "session": self.session_id}
+        self._update_clipboard_markers()
+        count = len(items)
+        word = plural_pl(count, "element", "elementy", "elementów")
+        self.toast.emit(f"Skopiowano do schowka: {count} {word}. Wklej przez Ctrl+V.", "info")
+
+    def cut_selection(self, side: str) -> None:
+        items = self._selected_file_items(side)
+        if not items:
+            return
+        self._clipboard = {"mode": "cut", "side": side, "items": items, "session": self.session_id}
+        self._update_clipboard_markers()
+        count = len(items)
+        word = plural_pl(count, "element", "elementy", "elementów")
+        self.toast.emit(f"Przygotowano do przeniesienia: {count} {word}. Wklej przez Ctrl+V.", "info")
+
+    def _update_clipboard_markers(self) -> None:
+        cut_paths: set[str] = set()
+        cut_side = None
+        clip = self._clipboard
+        if clip and clip.get("session") == self.session_id and clip.get("mode") == "cut":
+            cut_side = clip.get("side")
+            cut_paths = {str(it.get("path")) for it in clip.get("items") or []}
+        self.local_pane.set_clipboard_cut(cut_paths if cut_side == "local" else set())
+        self.remote_pane.set_clipboard_cut(cut_paths if cut_side == "remote" else set())
+
+    def paste_clipboard(self, side: str) -> None:
+        clip = self._clipboard
+        if not clip or clip.get("session") != self.session_id or not clip.get("items"):
+            self.toast.emit("Schowek jest pusty — skopiuj lub wytnij elementy (Ctrl+C / Ctrl+X).", "info")
+            return
+        if side == "remote" and not self._ensure_connected():
+            return
+        dest_dir = self.remote_path if side == "remote" else self.local_path
+        if not dest_dir:
+            return
+        src_side = str(clip.get("side") or "")
+        items = [dict(it) for it in clip.get("items") or []]
+        if not items:
+            return
+        mode = "move" if clip.get("mode") == "cut" else "copy"
+        if mode == "copy" and src_side != side:
+            # kopiowanie między komputerem a serwerem korzysta z kolejki transferów
+            if side == "remote" and src_side == "local":
+                self.upload_paths([str(it.get("path")) for it in items if it.get("path")], dest_dir=dest_dir)
+                return
+            if side == "local" and src_side == "remote":
+                entries = [
+                    FileEntry(
+                        name=str(it.get("name") or ""),
+                        path=str(it.get("path")),
+                        is_dir=bool(it.get("is_dir")),
+                        is_link=False,
+                        size=int(it.get("size") or 0),
+                    )
+                    for it in items
+                    if it.get("path")
+                ]
+                if entries:
+                    self.download_entries(entries, dest_dir=dest_dir)
+                return
+        self._start_fileop(src_side, side, items, dest_dir, mode)
+
+    # -- kopiowanie / przenoszenie w tle ------------------------------------
+    @staticmethod
+    def _norm_side_path(side: str, path: str) -> str:
+        if side == "local":
+            return os.path.normcase(os.path.abspath(os.path.expanduser(path)))
+        return posixpath.normpath("/" + str(path).lstrip("/"))
+
+    @classmethod
+    def _paths_equal(cls, side: str, a: str, b: str) -> bool:
+        return cls._norm_side_path(side, a) == cls._norm_side_path(side, b)
+
+    @staticmethod
+    def _join_side(side: str, directory: str, name: str) -> str:
+        if side == "local":
+            return os.path.join(directory, name)
+        return posixpath.join(directory, name)
+
+    @staticmethod
+    def _path_is_within(side: str, child: str, parent: str) -> bool:
+        if child == parent:
+            return True
+        sep = os.sep if side == "local" else "/"
+        prefix = parent if parent.endswith(sep) else parent + sep
+        return child.startswith(prefix)
+
+    @staticmethod
+    def _unique_copy_name(name: str, is_dir: bool, occupied: set[str]) -> str:
+        if is_dir:
+            stem, ext = name, ""
+        else:
+            stem, ext = os.path.splitext(name)
+            if not stem:
+                stem, ext = name, ""
+        candidate = f"{stem} (kopia){ext}"
+        if candidate.casefold() not in occupied:
+            return candidate
+        counter = 2
+        while f"{stem} (kopia {counter}){ext}".casefold() in occupied:
+            counter += 1
+        return f"{stem} (kopia {counter}){ext}"
+
+    def _start_fileop(self, src_side: str, dest_side: str, items: list[dict], dest_dir: str, mode: str) -> bool:
+        if self._fileop_job is not None:
+            self.toast.emit("Trwa już kopiowanie lub przenoszenie — poczekaj na zakończenie lub anuluj.", "info")
+            return False
+        if (src_side == "remote" or dest_side == "remote") and not self._ensure_connected():
+            return False
+        if src_side not in ("local", "remote") or dest_side not in ("local", "remote") or not items:
+            return False
+        if dest_side == "local":
+            dest_dir = os.path.abspath(os.path.expanduser(dest_dir))
+            if not os.path.isdir(dest_dir):
+                show_error(
+                    self,
+                    "Katalog docelowy nie istnieje",
+                    f"Nie można kopiować do „{dest_dir}”, ponieważ ten katalog nie istnieje.",
+                )
+                return False
+        else:
+            dest_dir = norm_remote_abs(dest_dir)
+        try:
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            if dest_side == "local":
+                occupied = {name.casefold() for name in os.listdir(dest_dir)}
+            else:
+                with self.core.sftp_lock:
+                    occupied = {attr.filename.casefold() for attr in self.core.sftp.listdir_attr(dest_dir)}
+        except Exception as exc:  # noqa: BLE001
+            self._check_io_error(exc)
+            show_error(self, "Nie można odczytać katalogu docelowego", friendly_fs_error(exc, dest_dir))
+            return False
+        finally:
+            QApplication.restoreOverrideCursor()
+
+        planned: list[dict] = []
+        conflicts: list[str] = []
+        skipped_inside: list[str] = []
+        dest_norm = self._norm_side_path(dest_side, dest_dir)
+        for item in items:
+            path = str(item.get("path") or "")
+            if not path:
+                continue
+            name = str(item.get("name") or os.path.basename(path.rstrip("/")) or path)
+            is_dir = bool(item.get("is_dir"))
+            size = int(item.get("size") or 0)
+            src_norm = self._norm_side_path(src_side, path)
+            if src_side == dest_side and is_dir and self._path_is_within(dest_side, dest_norm, src_norm):
+                skipped_inside.append(name)
+                continue
+            dest_path = self._join_side(dest_side, dest_dir, name)
+            same_path = src_side == dest_side and self._paths_equal(dest_side, path, dest_path)
+            if same_path:
+                if mode == "move":
+                    continue
+                new_name = self._unique_copy_name(name, is_dir, occupied)
+                occupied.add(new_name.casefold())
+                planned.append({"path": path, "name": new_name, "is_dir": is_dir, "size": size})
+                continue
+            if name.casefold() in occupied:
+                conflicts.append(name)
+            planned.append({"path": path, "name": name, "is_dir": is_dir, "size": size})
+
+        overwrite = False
+        if conflicts:
+            choice = ask_conflict(self, conflicts)
+            if choice is None:
+                return False
+            if choice == "skip":
+                conflict_names = {n.casefold() for n in conflicts}
+                planned = [p for p in planned if p["name"].casefold() not in conflict_names]
+            else:
+                overwrite = True
+        if skipped_inside:
+            self.toast.emit(
+                "Pominięto foldery, których nie można skopiować do własnego wnętrza: "
+                + ", ".join(skipped_inside[:3]) + ".",
+                "warning",
+            )
+        if not planned:
+            if not skipped_inside:
+                self.toast.emit("Brak elementów do skopiowania lub przeniesienia.", "info")
+            return False
+        job = FileOperationJob(mode, src_side, dest_side, dest_dir, planned, core=self.core, overwrite=overwrite)
+        dialog = FileOperationDialog(self, mode, src_side, dest_side, [p["name"] for p in planned], on_cancel=job.cancel)
+        job.progress.connect(self._on_fileop_progress)
+        job.finished.connect(self._on_fileop_finished)
+        self._fileop_job = job
+        self._fileop_dialog = dialog
+        dialog.show()
+        dialog.raise_()
+        job.start()
+        return True
+
+    def _on_fileop_progress(self, files_done: int, total_bytes: int, path: str) -> None:
+        if self._fileop_dialog is not None:
+            self._fileop_dialog.set_progress(files_done, total_bytes, path)
+
+    def _on_fileop_finished(self, result: object) -> None:
+        self._fileop_job = None
+        dialog, self._fileop_dialog = self._fileop_dialog, None
+        if dialog is not None:
+            try:
+                dialog.dismiss()
+            except Exception:
+                pass
+        if not isinstance(result, dict):
+            return
+        mode = str(result.get("mode") or "copy")
+        moved = mode == "move"
+        if moved:
+            self._clipboard = None
+            self._update_clipboard_markers()
+        if self.local_path:
+            self.navigate_local(self.local_path, silent=True, keep_selection=True)
+        if self.connected and self.remote_path:
+            self.navigate_remote(self.remote_path, silent=True, keep_selection=True, focus_table=True)
+        errors = [str(e) for e in result.get("errors") or []]
+        cancelled = bool(result.get("cancelled"))
+        items_done = int(result.get("items_done") or 0)
+        total_bytes = int(result.get("bytes") or 0)
+        verb = "Przeniesiono" if moved else "Skopiowano"
+        word = plural_pl(items_done, "element", "elementy", "elementów")
+        if errors:
+            if cancelled:
+                message = f"Anulowano operację. {verb} {items_done} {word}."
+            else:
+                message = f"{verb} {items_done} {word}, ale część operacji zakończyła się błędem:"
+            show_error(self, "Nie udało się wykonać operacji na wszystkich elementach", message, "\n".join(errors[:10]))
+        elif cancelled:
+            self.toast.emit(f"Anulowano — {verb.lower()} {items_done} {word}.", "warning")
+        else:
+            extra = f" ({format_size(total_bytes)})" if total_bytes else ""
+            self.toast.emit(f"{verb} {items_done} {word}{extra}.", "success")
+
+    def _cancel_fileop_job(self) -> None:
+        job, self._fileop_job = self._fileop_job, None
+        dialog, self._fileop_dialog = self._fileop_dialog, None
+        if job is not None:
+            try:
+                job.cancel()
+            except Exception:
+                pass
+            for sig, slot in ((job.progress, self._on_fileop_progress), (job.finished, self._on_fileop_finished)):
+                try:
+                    sig.disconnect(slot)
+                except Exception:
+                    pass
+        if dialog is not None:
+            try:
+                dialog.dismiss()
+            except Exception:
+                pass
 
     # ------------------------------------------------------------- upload / download --
     def upload_selected(self) -> None:
@@ -1406,29 +1712,89 @@ class SessionPage(QWidget):
 
     def handle_drop(self, side: str, payload: dict) -> None:
         kind = payload.get("kind")
-        if side == "remote":
-            if kind == "external":
-                self.upload_paths(list(payload.get("paths") or []))
-            elif kind == "internal" and payload.get("side") == "local":
-                paths = [str(it.get("path")) for it in payload.get("items") or [] if it.get("path")]
-                self.upload_paths(paths)
-        elif side == "local" and kind == "internal" and payload.get("side") == "remote":
-            entries: list[FileEntry] = []
-            for it in payload.get("items") or []:
-                path = it.get("path")
-                if not path:
+        src_side = payload.get("side")
+        action = payload.get("action") or "copy"
+        target_dir = payload.get("target_dir")
+        if kind == "external":
+            paths = [str(p) for p in payload.get("paths") or [] if p]
+            if not paths:
+                return
+            if side == "remote":
+                self.upload_paths(paths, dest_dir=target_dir)
+                return
+            if not self.local_path:
+                return
+            dest = target_dir or self.local_path
+            items: list[dict] = []
+            for raw_path in paths:
+                path = os.path.abspath(os.path.expanduser(raw_path))
+                if not os.path.exists(path):
                     continue
-                entries.append(
-                    FileEntry(
-                        name=posixpath.basename(str(path).rstrip("/")) or str(path),
-                        path=str(path),
-                        is_dir=bool(it.get("is_dir")),
-                        is_link=False,
-                        size=int(it.get("size") or 0),
-                    )
+                is_dir = os.path.isdir(path)
+                try:
+                    size = 0 if is_dir else os.path.getsize(path)
+                except OSError:
+                    size = 0
+                items.append({
+                    "path": path,
+                    "name": os.path.basename(path.rstrip(os.sep)) or path,
+                    "is_dir": is_dir,
+                    "size": size,
+                })
+            if items:
+                self._start_fileop("local", "local", items, dest, "copy")
+            return
+
+        if kind != "internal" or src_side not in ("local", "remote"):
+            return
+        items = []
+        for it in payload.get("items") or []:
+            path = str(it.get("path") or "")
+            if not path:
+                continue
+            if src_side == "remote":
+                name = posixpath.basename(path.rstrip("/")) or path
+            else:
+                name = os.path.basename(path.rstrip("/\\")) or path
+            provided_name = str(it.get("name") or "").strip()
+            if provided_name:
+                name = os.path.basename(provided_name) if src_side == "local" else posixpath.basename(provided_name)
+            is_dir = bool(it.get("is_dir"))
+            try:
+                size = int(it.get("size") or 0)
+            except (TypeError, ValueError):
+                size = 0
+            if not is_dir and src_side == "local":
+                try:
+                    size = os.path.getsize(path)
+                except OSError:
+                    pass
+            items.append({"path": path, "name": name, "is_dir": is_dir, "size": size})
+        if not items:
+            return
+        dest_dir = target_dir or (self.remote_path if side == "remote" else self.local_path)
+        if not dest_dir:
+            return
+        mode = "move" if action == "move" else "copy"
+        if src_side == side or mode == "move":
+            self._start_fileop(src_side, side, items, dest_dir, mode)
+            return
+        # kopiowanie między panelami (domyślne przeciąganie): dotychczasowa kolejka transferów
+        if side == "remote" and src_side == "local":
+            self.upload_paths([it["path"] for it in items], dest_dir=dest_dir)
+        elif side == "local" and src_side == "remote":
+            entries = [
+                FileEntry(
+                    name=it["name"],
+                    path=it["path"],
+                    is_dir=it["is_dir"],
+                    is_link=False,
+                    size=it["size"],
                 )
+                for it in items
+            ]
             if entries:
-                self.download_entries(entries)
+                self.download_entries(entries, dest_dir=dest_dir)
 
     def download_entries(self, entries: list[FileEntry], dest_dir: str | None = None) -> None:
         if not entries or not self._ensure_connected():

@@ -54,6 +54,7 @@ class FileTableModel(QAbstractTableModel):
         self.side = side
         self.session_id = session_id
         self._entries: list[FileEntry] = []
+        self._cut_paths: set[str] = set()
         self._sort_col = 0
         self._sort_order = Qt.AscendingOrder
         self._dir_font = QFont(QApplication.font())
@@ -95,20 +96,25 @@ class FileTableModel(QAbstractTableModel):
             entry = self.entry_at(row)
             if entry is None:
                 continue
-            if self.side == "remote":
-                items.append({"path": entry.path, "is_dir": bool(entry.is_dir), "size": int(entry.size)})
-            else:
-                items.append({"path": entry.path})
+            items.append({"path": entry.path, "name": entry.name, "is_dir": bool(entry.is_dir), "size": int(entry.size)})
         payload = {"session": self.session_id, "side": self.side, "items": items}
         mime = QMimeData()
         mime.setData(MIME_TYPE, QByteArray(json.dumps(payload).encode("utf-8")))
         return mime
 
     def supportedDragActions(self) -> Qt.DropAction:  # type: ignore[override]
-        return Qt.CopyAction
+        return Qt.CopyAction | Qt.MoveAction
 
     def supportedDropActions(self) -> Qt.DropAction:  # type: ignore[override]
-        return Qt.CopyAction
+        return Qt.CopyAction | Qt.MoveAction
+
+    def set_cut_paths(self, paths: set[str] | list[str]) -> None:
+        new_paths = set(paths)
+        if new_paths == self._cut_paths:
+            return
+        self._cut_paths = new_paths
+        if self._entries:
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self._entries) - 1, 3), [Qt.ForegroundRole])
 
     # -- dane ----------------------------------------------------------------
     def set_entries(self, entries: list[FileEntry]) -> None:
@@ -178,6 +184,8 @@ class FileTableModel(QAbstractTableModel):
                 return int(Qt.AlignRight | Qt.AlignVCenter)
             return int(Qt.AlignLeft | Qt.AlignVCenter)
         if role == Qt.ForegroundRole:
+            if entry.path in self._cut_paths:
+                return QBrush(QColor("#7187a6"))
             if col == 0:
                 return QBrush(QColor("#f2f8ff" if entry.is_dir else "#dbe7f6"))
             if col == 1:
@@ -207,7 +215,8 @@ class FileTableView(QTableView):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self._drop_accept: Callable[[QMimeData], bool] | None = None
-        self._drop_perform: Callable[[QMimeData], None] | None = None
+        self._drop_perform: Callable[[QMimeData, Qt.DropAction, object], None] | None = None
+        self._drop_action_fn: Callable[[QMimeData], Qt.DropAction] | None = None
         self._drag_over = False
         self._loading = False
         self._loading_frame = 0
@@ -254,9 +263,15 @@ class FileTableView(QTableView):
         self.viewport().setMouseTracking(True)
         self.setAttribute(Qt.WA_Hover, True)
 
-    def set_drop_handlers(self, accept_fn: Callable[[QMimeData], bool], perform_fn: Callable[[QMimeData], None]) -> None:
+    def set_drop_handlers(
+        self,
+        accept_fn: Callable[[QMimeData], bool],
+        perform_fn: Callable[[QMimeData, Qt.DropAction, object], None],
+        action_fn: Callable[[QMimeData], Qt.DropAction] | None = None,
+    ) -> None:
         self._drop_accept = accept_fn
         self._drop_perform = perform_fn
+        self._drop_action_fn = action_fn
 
     def set_loading_state(self, loading: bool) -> None:
         loading = bool(loading)
@@ -280,19 +295,35 @@ class FileTableView(QTableView):
     def _accepts(self, mime: QMimeData) -> bool:
         return bool(self._drop_accept is not None and self._drop_accept(mime))
 
+    def _resolve_drop_action(self, mime: QMimeData) -> Qt.DropAction:
+        default = Qt.CopyAction
+        if self._drop_action_fn is not None:
+            try:
+                default = self._drop_action_fn(mime)
+            except Exception:
+                default = Qt.CopyAction
+        if not mime.hasFormat(MIME_TYPE):
+            return Qt.CopyAction
+        modifiers = QApplication.keyboardModifiers()
+        if modifiers & Qt.ControlModifier:
+            return Qt.CopyAction
+        if modifiers & Qt.ShiftModifier:
+            return Qt.MoveAction
+        return default
+
     # -- drag & drop ---------------------------------------------------------
     def dragEnterEvent(self, event) -> None:  # type: ignore[override]
         if self._accepts(event.mimeData()):
             self._drag_over = True
             self.viewport().update()
-            event.setDropAction(Qt.CopyAction)
+            event.setDropAction(self._resolve_drop_action(event.mimeData()))
             event.accept()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event) -> None:  # type: ignore[override]
         if self._accepts(event.mimeData()):
-            event.setDropAction(Qt.CopyAction)
+            event.setDropAction(self._resolve_drop_action(event.mimeData()))
             event.accept()
         else:
             event.ignore()
@@ -307,10 +338,22 @@ class FileTableView(QTableView):
         if self._accepts(event.mimeData()):
             self._drag_over = False
             self.viewport().update()
-            event.setDropAction(Qt.CopyAction)
+            action = self._resolve_drop_action(event.mimeData())
+            event.setDropAction(action)
             event.accept()
             if self._drop_perform is not None:
-                self._drop_perform(event.mimeData())
+                target = None
+                try:
+                    model = self.model()
+                    pos = event.position().toPoint()
+                    index = self.indexAt(pos)
+                    if index.isValid() and model is not None and hasattr(model, "entry_at"):
+                        entry = model.entry_at(index.row())
+                        if entry is not None and entry.is_dir:
+                            target = entry
+                except Exception:
+                    target = None
+                self._drop_perform(event.mimeData(), action, target)
         else:
             event.ignore()
 
@@ -498,7 +541,7 @@ class FilePane(QFrame):
         self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
         self.table.activated.connect(self._on_activated)
         self.table.contextMenuRequested.connect(self.contextMenuRequested.emit)
-        self.table.set_drop_handlers(self._can_drop, self._perform_drop)
+        self.table.set_drop_handlers(self._can_drop, self._perform_drop, self._default_drop_action)
         root.addWidget(self.table, 1)
 
         # -- stopka
@@ -662,34 +705,40 @@ class FilePane(QFrame):
         except Exception:
             return None
 
-    def _can_drop(self, mime: QMimeData) -> bool:
-        if self.side == "remote":
-            payload = self._payload(mime)
-            if payload is not None:
-                return (
-                    payload.get("session") == self.session_id
-                    and payload.get("side") == "local"
-                    and bool(payload.get("items"))
-                )
-            if mime.hasUrls():
-                return any(u.isLocalFile() and os.path.exists(u.toLocalFile()) for u in mime.urls())
-            return False
-        # lokalny panel przyjmuje tylko przeciągnięcie z panelu zdalnego tej samej sesji
+    def _default_drop_action(self, mime: QMimeData) -> Qt.DropAction:
         payload = self._payload(mime)
-        if payload is None:
-            return False
-        return (
-            payload.get("session") == self.session_id
-            and payload.get("side") == "remote"
-            and bool(payload.get("items"))
-        )
+        if payload is not None and payload.get("session") == self.session_id:
+            return Qt.MoveAction if payload.get("side") == self.side else Qt.CopyAction
+        return Qt.CopyAction
 
-    def _perform_drop(self, mime: QMimeData) -> None:
+    def _can_drop(self, mime: QMimeData) -> bool:
         payload = self._payload(mime)
         if payload is not None:
-            self.dropReceived.emit({"kind": "internal", "side": payload.get("side"), "items": payload.get("items") or []})
+            return payload.get("session") == self.session_id and bool(payload.get("items"))
+        if mime.hasUrls():
+            return any(u.isLocalFile() and os.path.exists(u.toLocalFile()) for u in mime.urls())
+        return False
+
+    def _perform_drop(self, mime: QMimeData, action: Qt.DropAction = Qt.CopyAction, target_entry=None) -> None:
+        target_dir = target_entry.path if target_entry is not None and getattr(target_entry, "is_dir", False) else None
+        payload = self._payload(mime)
+        if payload is not None and payload.get("session") == self.session_id:
+            self.dropReceived.emit({
+                "kind": "internal",
+                "side": payload.get("side"),
+                "items": payload.get("items") or [],
+                "action": "move" if action == Qt.MoveAction else "copy",
+                "target_dir": target_dir,
+            })
             return
-        if self.side == "remote" and mime.hasUrls():
+        if mime.hasUrls():
             paths = [u.toLocalFile() for u in mime.urls() if u.isLocalFile() and os.path.exists(u.toLocalFile())]
             if paths:
-                self.dropReceived.emit({"kind": "external", "paths": paths})
+                self.dropReceived.emit({
+                    "kind": "external",
+                    "paths": paths,
+                    "target_dir": target_dir,
+                })
+
+    def set_clipboard_cut(self, paths: set[str] | list[str]) -> None:
+        self.model.set_cut_paths(paths)

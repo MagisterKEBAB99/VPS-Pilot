@@ -5,7 +5,7 @@ Zarządzaj plikami na VPS lub hostingu (SFTP albo FTP), przesyłaj je w obie str
 
 ## Szybki start (Windows)
 
-Pobierz **[instalator `VPS-Pilot-1.0.8-setup.exe` z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** i uruchom go — zainstaluje program w `%LOCALAPPDATA%\Programs\VPS Pilot`, doda skróty w menu Start i na pulpicie oraz włączy automatyczne aktualizacje (instalacja per-user, bez uprawnień administratora). Wersja przenośna bez instalacji: `VPS-Pilot-1.0.8-windows-x64.zip` lub sam `VPS-Pilot.exe`.
+Pobierz **[instalator `VPS-Pilot-1.0.9-setup.exe` z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** i uruchom go — zainstaluje program w `%LOCALAPPDATA%\Programs\VPS Pilot`, doda skróty w menu Start i na pulpicie oraz włączy automatyczne aktualizacje (instalacja per-user, bez uprawnień administratora). Wersja przenośna bez instalacji: `VPS-Pilot-1.0.9-windows-x64.zip` lub sam `VPS-Pilot.exe`.
 
 > Plik nie jest podpisany certyfikatem, więc SmartScreen może pokazać „Windows chronił komputer”. Wybierz **Więcej informacji → Uruchom mimo to**.
 
@@ -26,7 +26,7 @@ chmod +x install.sh && ./install.sh --system-deps
 vps-pilot
 ```
 
-W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.8-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.8-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
+W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.9-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.9-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
 
 Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** albo **FTP** → host, port (22 dla SFTP lub 21 dla FTP), użytkownik i hasło (dla SFTP też klucz SSH) → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
 
@@ -40,9 +40,10 @@ Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** alb
 - **Import serwerów z WinSCP i FileZilla** — jeden przycisk „Importuj serwery…”, który odczytuje zapisane sesje z obu programów (wraz z hasłami), scala duplikaty, pomija już istniejące i nieobsługiwane protokoły, a wybrane serwery zapisuje jako profile VPS Pilot. Szczegóły w sekcji [Import serwerów z WinSCP i FileZilla](#import-serwerów-z-winscp-i-filezilla).
 - **Dwupanelowy menedżer plików** — komputer lokalny po lewej, serwer VPS po prawej; osobne stosy nawigacji, pasek ścieżki (wpisywanie ścieżek, `~`, ścieżki względne), sortowanie po kolumnach, zaznaczanie wielokrotne, skrót do katalogu domowego.
 - **Pełen zestaw operacji** — nowy folder, **nowy plik** (pusty plik w bieżącym katalogu panelu lokalnego lub zdalnego), zmiana nazwy, trwałe usuwanie rekurencyjne (w tle, z oknem postępu i przyciskiem **Anuluj** — również dużych katalogów), uprawnienia `chmod` w wygodnym oknie (checkboxy + tryb ósemkowy), kopiowanie ścieżek, otwieranie plików lokalnych w aplikacji systemowej, wolne miejsce na dysku lokalnym i zdalnym (`df`).
+- **Kopiowanie, przenoszenie, wytnij/wklej** — `Ctrl+C` (kopiuj), `Ctrl+X` (wytnij), `Ctrl+V` (wklej) oraz pozycje w menu kontekstowym paneli. Działa dla plików i folderów: lokalnie, zdalnie (SFTP/FTP) oraz między komputerem a serwerem; wycięte elementy są wyszarzone, a operacja przenoszenia lub kopiowania w tle ma okno postępu i **Anuluj**.
 - **Otwórz w… (edytory jak w Dolphinie)** — menu „Otwórz w: &lt;domyślny edytor&gt;” oraz podmenu z edytorami zainstalowanymi na komputerze: na Linuksie Kate, Code - OSS/VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim; na Windows Visual Studio Code, VSCodium, Notepad++, Sublime Text, Notatnik, Micro, Vim, Neovim (w Windows Terminal) oraz „Inny program…”. Pliki zdalne są pobierane do katalogu roboczego, a każdy zapis w edytorze jest automatycznie wysyłany na serwer.
 - **Transfery** — wysyłanie i pobieranie plików oraz całych katalogów (również pustych), dwa równoległe transfery, pasek postępu, prędkość, anulowanie, ponawianie, czyszczenie ukończonych, obsługa konfliktów nazw (pomiń / nadpisz wszystkie / anuluj). Pliki są przesyłane przez plik tymczasowy i atomowo podmieniane, więc przerwany transfer nie uszkadza istniejącego pliku. Kolejka obsługuje też tysiące plików naraz — panel pokazuje ograniczone okno zadań (aktywne + najnowsze zakończone/błędy), a wszystkie pliki są przetwarzane w tle.
-- **Drag & drop** — przeciągnij pliki z menedżera systemowego na prawy panel (wysyłka), z lewego panelu na prawy (wysyłka), z prawego na lewy (pobieranie). Działa też w drugą stronę: pliki zdalne można przeciągnąć na panel lokalny.
+- **Drag & drop** — przeciągnij pliki z menedżera systemowego na panel serwera (wysyłka) lub lokalny (kopiowanie), z panelu lokalnego na serwer (kopiowanie), z serwera na komputer (pobieranie). W obrębie tego samego panelu przeciągnięcie **przenosi** (`Shift` lub domyślnie), a `Ctrl` wymusza kopiowanie; między panelami domyślnie kopiuje, a `Shift` przenosi. Upuszczenie na folder przenosi/kopiuje do tego folderu; konflikty nazw obsługuje okno „Pomiń / Nadpisz wszystkie”.
 - **Terminal SSH** — pełny emulator ANSI/VT (pyte) na kanale powłoki: 16 kolorów, 256 kolorów i truecolor, pogrubienie/kursywa/podkreślenie, historia 5000 linii, przewijanie kółkiem, zaznaczanie tekstu myszą (także dwuklikiem), kopiowanie/wklejanie, obsługa `SIGWINCH` przy zmianie rozmiaru okna.
 - **Wiele sesji** — wiele otwartych połączeń w zakładkach, osobny stan każdej sesji, zamykanie z ostrzeżeniem przy aktywnych transferach, przywracanie geometrii okna.
 - **Bezpieczeństwo** — weryfikacja kluczy hostów (TOFU z odciskiem SHA-256 i zapisem w `known_hosts`), hasła szyfrowane lokalnie (Fernet), restrykcyjne uprawnienia plików konfiguracji. Uwaga: zwykły FTP przesyła login, hasło i pliki jawnie (bez szyfrowania) — wybieraj go tylko, gdy serwer nie oferuje SFTP/SSH.
@@ -71,17 +72,17 @@ Wymagania: Arch Linux (lub pochodny: EndeavourOS, CachyOS, Manjaro…), Python �
 
 ### Sposób 0 — archiwum źródeł z wydania (Linux)
 
-W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.8-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
+W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.9-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
 
 ```bash
-tar -xzf VPS-Pilot-1.0.8-linux.tar.gz
-cd VPS-Pilot-1.0.8
+tar -xzf VPS-Pilot-1.0.9-linux.tar.gz
+cd VPS-Pilot-1.0.9
 
 # instalacja jak na Arch Linux (z pakietów systemowych lub z .venv):
 ./install.sh --system-deps     # albo: ./install.sh / makepkg -si
 
 # opcjonalnie: samodzielny plik binarny na Twojej dystrybucji (PyInstaller):
-./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.8-linux-x86_64
+./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.9-linux-x86_64
 ```
 
 Skrypt `packaging/linux/build.sh` tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje jednoplikowy program dla x86_64 (obok niego powstaje archiwum `.tar.gz`). Zbudowany plik nie wymaga Pythona ani Qt w systemie; konfiguracja trafia do `~/.config/vps-pilot`.
@@ -136,7 +137,7 @@ Wymagania: Windows 10/11 (x64). Do instalacji nie są potrzebne uprawnienia admi
 
 ### Sposób 1 — instalator (zalecany)
 
-1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.8-setup.exe`.
+1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.9-setup.exe`.
 2. Uruchom instalator. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
 3. Instalator (Inno Setup) instaluje program per-user w `%LOCALAPPDATA%\Programs\VPS Pilot\VPS-Pilot.exe`, tworzy skrót w menu Start i (opcjonalnie, domyślnie zaznaczone) na pulpicie, dodaje wpis do „Aplikacje i funkcje” oraz od razu uruchamia VPS Pilot.
 4. Kolejne wersje pobierają się i instalują w programie: okno aktualizacji → **Pobierz i zainstaluj** → program zamyka się, instalator po cichu podmienia pliki i uruchamia nową wersję.
@@ -144,7 +145,7 @@ Wymagania: Windows 10/11 (x64). Do instalacji nie są potrzebne uprawnienia admi
 
 ### Sposób 2 — wersja przenośna (bez instalacji) z wydania
 
-1. Pobierz `VPS-Pilot-1.0.8-windows-x64.zip` (albo sam `VPS-Pilot.exe`) z [najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest).
+1. Pobierz `VPS-Pilot-1.0.9-windows-x64.zip` (albo sam `VPS-Pilot.exe`) z [najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest).
 2. Rozpakuj w dowolnym katalogu i uruchom `VPS-Pilot.exe` (SmartScreen — jak wyżej).
 3. Wersja przenośna też sprawdza aktualizacje, ale przycisk pobierania otwiera instalator w przeglądarce (auto-instalacja działa dla wydania z plikiem `setup.exe`).
 
@@ -174,8 +175,8 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje:
 
 - `dist\VPS-Pilot.exe` — przenośny program (PyInstaller, jeden plik, ok. 50 MB, bez konsoli),
-- `dist\VPS-Pilot-1.0.8-windows-x64.zip` — archiwum wersji przenośnej,
-- `dist\VPS-Pilot-1.0.8-setup.exe` — instalator Inno Setup (jeśli `ISCC.exe` jest w `PATH` lub w typowej lokalizacji Inno Setup 6).
+- `dist\VPS-Pilot-1.0.9-windows-x64.zip` — archiwum wersji przenośnej,
+- `dist\VPS-Pilot-1.0.9-setup.exe` — instalator Inno Setup (jeśli `ISCC.exe` jest w `PATH` lub w typowej lokalizacji Inno Setup 6).
 
 Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy aktualizacji, deinstalacji ani usunięciu EXE.
 
@@ -200,6 +201,9 @@ Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilo
 | `F2` | Zmień nazwę zaznaczonego elementu (jeden) |
 | `Delete` | Usuń zaznaczone elementy (z potwierdzeniem) |
 | `Backspace` | Katalog nadrzędny w aktywnym panelu |
+| `Ctrl+C` | Kopiuj zaznaczone pliki/foldery do schowka (gdy aktywna tabela plików) |
+| `Ctrl+X` | Wytnij zaznaczone pliki/foldery (przygotuj do przeniesienia) |
+| `Ctrl+V` | Wklej schowek do bieżącego katalogu aktywnego panelu |
 | `Ctrl+L` | Fokus na pasku ścieżki aktywnego panelu |
 | `Ctrl+R` | Odśwież oba panele |
 | `Ctrl+N` | Nowe połączenie (w terminalu wysyła `Ctrl+N` do powłoki) |
@@ -210,6 +214,15 @@ Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilo
 | `Ctrl+Insert` / `Shift+Insert` | Kopiuj / wklej w terminalu |
 
 Skróty `F2`, `F5`–`F7`, `Delete` i `Backspace` działają tylko wtedy, gdy fokus jest w tabeli plików — dzięki temu w terminalu klawisze funkcyjne (np. `F5`/`F6` w `htop` lub `mc`) trafiają do aplikacji na serwerze. Menu kontekstowe paneli (prawy przycisk myszy) zawiera wszystkie operacje na plikach.
+
+## Kopiowanie, przenoszenie i drag & drop
+
+- **Schowek plików (Ctrl+C / Ctrl+X / Ctrl+V):** wybierz jeden lub wiele plików/folderów w panelu lokalnym albo zdalnym, naciśnij `Ctrl+C` (kopiuj) lub `Ctrl+X` (wytnij — elementy zostają wyszarzone), przejdź do katalogu docelowego w dowolnym panelu i naciśnij `Ctrl+V`. Te same akcje są w menu kontekstowym paneli („Kopiuj”, „Wytnij”, „Wklej”).
+- **Kierunki:** lokalnie→lokalnie, zdalnie→zdalnie (SFTP i FTP), komputer→serwer (kopiowanie przez kolejkę transferów, przenoszenie w tle z usuwaniem źródła) oraz serwer→komputer (kopiowanie przez kolejkę, przenoszenie w tle). Pliki są kopiowane przez plik tymczasowy i podmieniane atomowo.
+- **Kopiowanie do tego samego katalogu** tworzy „nazwa (kopia)”, „nazwa (kopia 2)”… (również dla folderów). Przenoszenie w to samo miejsce jest ignorowane, a próba skopiowania folderu do jego wnętrza jest blokowana z komunikatem.
+- **Konflikty nazw:** jeśli w katalogu docelowym istnieje już element o tej samej nazwie, pojawia się okno „Pomiń istniejące / Nadpisz wszystkie / Anuluj”; nadpisanie folderu zastępuje całe istniejące drzewo.
+- **Operacje w tle:** kopiowanie i przenoszenie (poza kopiowaniem między panelem a serwerem, które idzie przez kolejkę transferów) pokazuje niemieszczające się w pasku zadań okno postępu z licznikiem plików, rozmiarem, bieżącą ścieżką i przyciskiem **Anuluj**. Po zakończeniu panele się odświeżają, a wynik (sukces / anulowanie / błędy) pokazuje toast lub okno błędu. Schowek „wytnij” jest czyszczony po przeniesieniu.
+- **Drag & drop:** w tym samym panelu przeciągnięcie domyślnie **przenosi**, a z wciśniętym `Ctrl` kopiuje; między panelami domyślnie **kopiuje** (wysyła/pobiera), a z `Shift` przenosi. Upuszczenie na wiersz folderu kieruje operację do tego folderu; pliki przeciągnięte z Eksploratora Windows na panel zdalny są wysyłane, a na panel lokalny — kopiowane do bieżącego katalogu. Schowek plików działa w obrębie jednej karty sesji.
 
 ## Bezpieczeństwo
 
@@ -280,6 +293,7 @@ Co robi import:
 - **Terminal SSH** otwiera kanał powłoki w tle; nieudane otwarcie kończy się komunikatem i przyciskiem **Uruchom ponownie**.
 - **Duże kolejki transferów:** konflikty nazw są sprawdzane zbiorczo, a panel kolejki pokazuje ograniczone okno zadań (do 40 aktywnych oraz najnowsze zakończone i błędy, łącznie do 90 wierszy) z oznaczeniem „pokazano X z Y”. Wszystkie zadania są wykonywane i można je anulować przyciskiem **Anuluj wszystkie**.
 - **Usuwanie dużych katalogów w tle:** usuwanie lokalne i zdalne (rekurencyjne) działa w osobnym wątku z oknem postępu (niepokazującym się w pasku zadań). Okno można zostawić w tle i dalej korzystać z programu; przycisk **Anuluj** (lub `Esc`) zatrzymuje usuwanie po zakończeniu bieżącej operacji. Zdalnie każda operacja SFTP używa wspólnego kanału z zamkiem, więc usuwanie przeplata się z listowaniem i transferami.
+- **Kopiowanie i przenoszenie w tle:** operacje lokalne, zdalne i między panelem a serwerem (poza kopiowaniem przez kolejkę transferów) działają w osobnym wątku z oknem postępu i **Anuluj**; każdy blok danych jest przesyłany przez wspólny kanał SFTP z zamkiem, więc interfejs i listowanie pozostają responsywne.
 
 ## Konfiguracja i pliki
 
@@ -314,6 +328,7 @@ VpsPilot/
 │   ├── remotebrowser.py       # asynchroniczne listowanie zdalne (wspólny kanał) i wolne miejsce (df)
 │   ├── editors.py             # „Otwórz w…”: wykrywanie edytorów, uruchamianie, auto-upload edycji
 │   ├── transfers.py           # kolejka transferów (wspólny kanał SFTP, bloki 64 KiB, atomowa podmiana)
+│   ├── fileops.py             # kopiowanie/przenoszenie w tle (lokalnie, zdalnie i między panelami)
 │   ├── localfs.py             # lokalny FS: Linux (/proc/self/mounts), Windows (dyski, foldery użytkownika)
 │   ├── deletion.py            # nieblokujące usuwanie w tle (postęp, anulowanie)
 │   ├── formatting.py          # rozmiary, daty, uprawnienia, polska odmiana
@@ -329,6 +344,7 @@ VpsPilot/
 │       ├── terminal.py        # emulator ANSI + kanał powłoki
 │       ├── transfers_panel.py # dolny panel kolejki
 │       ├── delete_dialog.py   # okno postępu usuwania
+│       ├── fileop_dialog.py   # okno postępu kopiowania / przenoszenia
 │       ├── update_dialog.py   # okno dostępnej aktualizacji i pobierania
 │       ├── import_dialog.py   # okno importu serwerów z WinSCP / FileZilla
 │       ├── dialogs.py         # dialogi (błędy, potwierdzenia, chmod, klucz hosta)
