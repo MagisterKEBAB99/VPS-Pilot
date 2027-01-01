@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 
 from PySide6.QtCore import Qt, QTimer, QUrl
@@ -220,12 +221,25 @@ class UpdateDialog(BaseDialog):
         self.close_btn.setEnabled(False)
         if self.release_btn is not None:
             self.release_btn.setEnabled(False)
-        QTimer.singleShot(700, self._quit_for_update)
+        QTimer.singleShot(300, self._quit_for_update)
 
     def _quit_for_update(self) -> None:
         app = QApplication.instance()
-        if app is not None:
-            app.quit()
+        if app is None:
+            return
+        # Najpierw zamknij modalne okno i okna główne, żeby pętla zdarzeń na pewno się zakończyła.
+        try:
+            self.accept()
+        except Exception:
+            pass
+        for widget in list(app.topLevelWidgets()):
+            try:
+                widget.hide()
+            except Exception:
+                pass
+        app.quit()
+        # Awaryjne wyjście, gdyby pętla Qt nie zdążyła się zakończyć (instalator już działa).
+        QTimer.singleShot(400, lambda: os._exit(0))
 
     def _show_download_error(self, message: str) -> None:
         self._downloading = False

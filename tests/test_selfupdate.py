@@ -104,7 +104,7 @@ def _run_worker(worker: DownloadWorker):
     return events
 
 
-def test_download_worker_success_and_checksum(tmp_path, monkeypatch):
+def test_download_worker_success_and_checksum(qapp, tmp_path, monkeypatch):
     data = b"instalator-vps-pilot-" * 500
     monkeypatch.setattr(selfupdate_module.urllib.request, "urlopen", lambda req, timeout=None: _FakeResponse(data))
     worker = DownloadWorker(
@@ -151,7 +151,7 @@ def test_download_worker_success_and_checksum(tmp_path, monkeypatch):
     assert events["failed"] and "czas" in events["failed"][0].lower()
 
 
-def test_download_worker_cancel(tmp_path, monkeypatch):
+def test_download_worker_cancel(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr(selfupdate_module.urllib.request, "urlopen", lambda req, timeout=None: _FakeResponse(b"dane" * 100))
     worker = DownloadWorker("https://example.test/cancel.exe", "cancel.exe", dest_dir=tmp_path)
     worker.cancel()
@@ -172,7 +172,8 @@ def test_install_downloaded_update_windows_args(tmp_path):
     ok, err = install_downloaded_update(_info(), installer, platform="win32", spawn=spawn)
     assert ok and err == ""
     assert calls == [([str(installer), *WINDOWS_INSTALLER_FLAGS], calls[0][1])]
-    assert "/VERYSILENT" in calls[0][0] and "/FORCECLOSEAPPLICATIONS" in calls[0][0]
+    assert "/VERYSILENT" in calls[0][0] and "/NORESTART" in calls[0][0]
+    assert "/CLOSEAPPLICATIONS" not in calls[0][0]  # zamykanie robi PrepareToInstall w instalatorze
 
     # przenośny EXE nie jest instalatorem — nie uruchamiamy go automatycznie
     ok, err = install_downloaded_update(_info("VPS-Pilot.exe"), installer, platform="win32", spawn=spawn)
@@ -344,7 +345,7 @@ def test_update_dialog_auto_install_flow(qapp, tmp_path, monkeypatch):
     assert installed == [("1.0.8", str(target))]
     assert "Instalowanie" in dlg.status_label.text()
     assert dlg.close_btn.isEnabled() is False
-    assert scheduled and scheduled[0][0] == 700 and callable(scheduled[0][1])
+    assert scheduled and scheduled[0][0] == 300 and callable(scheduled[0][1])
     dlg.close()
 
     # błąd pobierania -> komunikat i ponowna możliwość pobrania

@@ -34,7 +34,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=yes
+CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
 LicenseFile=..\..\LICENSE
@@ -88,4 +88,15 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
     ClearPyInstallerEnvironment();
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  { Zamykamy działającą kopię VPS Pilot, żeby podmiana pliku EXE nie czekała
+    na Restart Manager i nie kończyła się błędem „Odmowa dostępu” (kod 5). }
+  Exec('taskkill.exe', '/F /IM VPS-Pilot.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(400);
+  Result := '';
 end;
