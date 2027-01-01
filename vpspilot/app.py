@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--config-dir",
         metavar="KATALOG",
-        help="niestandardowy katalog konfiguracji (domyślnie ~/.config/vps-pilot lub %APPDATA%\\vps-pilot)",
+        help="niestandardowy katalog konfiguracji (domyślnie ~/.config/vps-pilot lub %%APPDATA%%\\vps-pilot)",
     )
     return parser
 
