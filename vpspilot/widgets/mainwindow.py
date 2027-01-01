@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from .. import __version__
 from ..config import ConnectionProfile, ConnectionStore
 from ..formatting import plural_pl
+from ..importers import collect_all_servers
 from ..icons import (
     ACCENT_AMBER,
     ACCENT_GREEN,
@@ -37,6 +38,7 @@ from ..updates import UpdateCheck, is_newer
 from .common import Toast, icon_button
 from .connection_dialog import ConnectionDialog
 from .dialogs import ask_password, confirm, confirm_host_key, show_error
+from .import_dialog import ImportDialog
 from .session import SessionPage
 from .sidebar import Sidebar
 from .terminal import TerminalWidget
@@ -140,8 +142,10 @@ class MainWindow(QMainWindow):
         self.sidebar.deleteRequested.connect(self.delete_profile)
         self.sidebar.newRequested.connect(self.new_connection)
         self.sidebar.quickRequested.connect(self.quick_connect)
+        self.sidebar.importRequested.connect(self.import_connections)
         self.welcome.newRequested.connect(self.new_connection)
         self.welcome.quickRequested.connect(self.quick_connect)
+        self.welcome.importRequested.connect(self.import_connections)
         self.welcome.profileRequested.connect(self.connect_profile)
 
         self._bind_shortcuts()
@@ -559,6 +563,91 @@ class MainWindow(QMainWindow):
 
     def _on_session_status_for_sidebar(self) -> None:
         self.sidebar.set_connected(self._connected_profile_ids())
+
+    # --------------------------------------------------------------- import ---
+    def _existing_profile_keys(self) -> set[tuple[str, str, int, str]]:
+        return {
+            (p.protocol, p.host.strip().lower(), int(p.port), p.username.strip().lower())
+            for p in self.store.list_profiles(include_secrets=False)
+        }
+
+    @staticmethod
+    def _unique_profile_name(base: str, existing_names: set[str]) -> str:
+        candidate = (base or "").strip() or "Serwer"
+        if candidate.casefold() not in existing_names:
+            return candidate
+        counter = 2
+        while f"{candidate} ({counter})".casefold() in existing_names:
+            counter += 1
+        return f"{candidate} ({counter})"
+
+    def import_connections(self) -> None:
+        """Importuje wybrane profile z WinSCP / FileZilla."""
+        try:
+            servers, problems = collect_all_servers()
+        except Exception as exc:  # noqa: BLE001
+            show_error(
+                self,
+                "Nie udało się odczytać konfiguracji",
+                "Nie udało się odczytać zapisanych serwerów z WinSCP ani FileZilla.",
+                str(exc),
+            )
+            return
+        existing_keys = self._existing_profile_keys()
+        if not servers:
+            detail = "\n".join(problems[:6]) if problems else (
+                "Brak sesji w rejestrze WinSCP oraz w plikach FileZilla "
+                "(sitemanager.xml, recentservers.xml)."
+            )
+            show_error(self, "Brak serwerów do importu", "Nie znaleziono zapisanych serwerów w WinSCP ani FileZilla.", detail)
+            return
+
+        dlg = ImportDialog(self, servers, existing_keys, problems)
+        if dlg.exec() != ImportDialog.Accepted:
+            return
+        selected = dlg.selected_servers()
+        remember = dlg.remember_passwords()
+        existing_names = {p.name.casefold() for p in self.store.list_profiles(include_secrets=False)}
+        imported = 0
+        skipped = 0
+        for server in selected:
+            key = server.key()
+            if not server.supported or key in existing_keys:
+                skipped += 1
+                continue
+            name = self._unique_profile_name(server.base_name, existing_names)
+            profile = ConnectionProfile(
+                name=name,
+                protocol=server.protocol,
+                host=server.host,
+                port=int(server.port),
+                username=server.username,
+                auth_type="password",
+                password=server.password if remember else "",
+                save_password=bool(remember and server.password),
+                local_dir=server.local_dir,
+                remote_dir=server.remote_dir,
+            )
+            try:
+                self.store.save(profile)
+            except Exception:  # noqa: BLE001
+                skipped += 1
+                continue
+            existing_names.add(name.casefold())
+            existing_keys.add(key)
+            imported += 1
+
+        if imported:
+            self.sidebar.refresh()
+            self._refresh_welcome_recent()
+            self._on_session_status_for_sidebar()
+            word = plural_pl(imported, "serwer", "serwery", "serwerów")
+            message = f"Zaimportowano {imported} {word} z WinSCP / FileZilla."
+            if skipped:
+                message += f" Pominięto: {skipped}."
+            self.show_toast(message, "success")
+        elif skipped:
+            self.show_toast("Nie zaimportowano żadnych serwerów (już istnieją lub są nieobsługiwane).", "warning")
 
     # ----------------------------------------------------------- aktualizacje ---
     def _auto_check_updates(self) -> None:

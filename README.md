@@ -5,7 +5,7 @@ Zarządzaj plikami na VPS lub hostingu (SFTP albo FTP), przesyłaj je w obie str
 
 ## Szybki start (Windows)
 
-Pobierz gotowy plik **[VPS-Pilot.exe z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** (`VPS-Pilot-1.0.6-windows-x64.zip`), rozpakuj archiwum i uruchom `VPS-Pilot.exe` — nie wymaga instalacji Pythona ani uprawnień administratora.
+Pobierz gotowy plik **[VPS-Pilot.exe z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** (`VPS-Pilot-1.0.7-windows-x64.zip`), rozpakuj archiwum i uruchom `VPS-Pilot.exe` — nie wymaga instalacji Pythona ani uprawnień administratora.
 
 > Plik nie jest podpisany certyfikatem, więc SmartScreen może pokazać „Windows chronił komputer”. Wybierz **Więcej informacji → Uruchom mimo to**.
 
@@ -26,7 +26,7 @@ chmod +x install.sh && ./install.sh --system-deps
 vps-pilot
 ```
 
-W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.6-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.6-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
+W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.7-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.7-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
 
 Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** albo **FTP** → host, port (22 dla SFTP lub 21 dla FTP), użytkownik i hasło (dla SFTP też klucz SSH) → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
 
@@ -37,6 +37,7 @@ Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** alb
 - **Profile połączeń** — protokół **SFTP / SSH** lub **FTP**, nazwa, host, port (domyślnie 22 dla SFTP, 21 dla FTP), użytkownik, hasło lub klucz prywatny (OpenSSH/PEM: RSA, ECDSA, Ed25519), katalog startowy lokalny i zdalny, szyfrowane zapamiętywanie haseł, wyszukiwanie, edycja, duplikowanie i usuwanie profili.
 - **Szybkie połączenie** — połączenie bez zapisywania profilu (opcjonalnie można je zapisać).
 - **Obsługa FTP** — zwykły FTP (np. hosting shared z vsftpd), osobne połączenie danych dla każdego transferu (listowanie i transfery się nie blokują), obsługa polskich znaków w nazwach, tworzenie plików i katalogów, zmiana nazwy, usuwanie rekurencyjne, pobieranie i wysyłanie w tle. Dla FTP terminal SSH i `chmod` są niedostępne (serwer FTP ich nie obsługuje).
+- **Import serwerów z WinSCP i FileZilla** — jeden przycisk „Importuj serwery…”, który odczytuje zapisane sesje z obu programów (wraz z hasłami), scala duplikaty, pomija już istniejące i nieobsługiwane protokoły, a wybrane serwery zapisuje jako profile VPS Pilot. Szczegóły w sekcji [Import serwerów z WinSCP i FileZilla](#import-serwerów-z-winscp-i-filezilla).
 - **Dwupanelowy menedżer plików** — komputer lokalny po lewej, serwer VPS po prawej; osobne stosy nawigacji, pasek ścieżki (wpisywanie ścieżek, `~`, ścieżki względne), sortowanie po kolumnach, zaznaczanie wielokrotne, skrót do katalogu domowego.
 - **Pełen zestaw operacji** — nowy folder, **nowy plik** (pusty plik w bieżącym katalogu panelu lokalnego lub zdalnego), zmiana nazwy, trwałe usuwanie rekurencyjne (w tle, z oknem postępu i przyciskiem **Anuluj** — również dużych katalogów), uprawnienia `chmod` w wygodnym oknie (checkboxy + tryb ósemkowy), kopiowanie ścieżek, otwieranie plików lokalnych w aplikacji systemowej, wolne miejsce na dysku lokalnym i zdalnym (`df`).
 - **Otwórz w… (edytory jak w Dolphinie)** — menu „Otwórz w: &lt;domyślny edytor&gt;” oraz podmenu z edytorami zainstalowanymi na komputerze: na Linuksie Kate, Code - OSS/VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim; na Windows Visual Studio Code, VSCodium, Notepad++, Sublime Text, Notatnik, Micro, Vim, Neovim (w Windows Terminal) oraz „Inny program…”. Pliki zdalne są pobierane do katalogu roboczego, a każdy zapis w edytorze jest automatycznie wysyłany na serwer.
@@ -70,17 +71,17 @@ Wymagania: Arch Linux (lub pochodny: EndeavourOS, CachyOS, Manjaro…), Python �
 
 ### Sposób 0 — archiwum źródeł z wydania (Linux)
 
-W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.6-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
+W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.7-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
 
 ```bash
-tar -xzf VPS-Pilot-1.0.6-linux.tar.gz
-cd VPS-Pilot-1.0.6
+tar -xzf VPS-Pilot-1.0.7-linux.tar.gz
+cd VPS-Pilot-1.0.7
 
 # instalacja jak na Arch Linux (z pakietów systemowych lub z .venv):
 ./install.sh --system-deps     # albo: ./install.sh / makepkg -si
 
 # opcjonalnie: samodzielny plik binarny na Twojej dystrybucji (PyInstaller):
-./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.6-linux-x86_64
+./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.7-linux-x86_64
 ```
 
 Skrypt `packaging/linux/build.sh` tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje jednoplikowy program dla x86_64 (obok niego powstaje archiwum `.tar.gz`). Zbudowany plik nie wymaga Pythona ani Qt w systemie; konfiguracja trafia do `~/.config/vps-pilot`.
@@ -135,7 +136,7 @@ Wymagania: Windows 10/11 (x64). Do uruchomienia gotowego pliku nie trzeba nic in
 
 ### Sposób 1 — gotowy plik z wydania
 
-1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.6-windows-x64.zip`.
+1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.7-windows-x64.zip`.
 2. Rozpakuj archiwum w dowolnym katalogu (np. `C:\Program Files\VPS Pilot` lub na pulpicie).
 3. Uruchom `VPS-Pilot.exe`. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
 4. Opcjonalnie przypnij `VPS-Pilot.exe` do paska zadań lub utwórz skrót na pulpicie.
@@ -160,7 +161,7 @@ cd VPS-Pilot
 powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 ```
 
-Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje `dist\VPS-Pilot.exe` oraz `dist\VPS-Pilot-1.0.6-windows-x64.zip`. Plik EXE waży ok. 50 MB (w środku jest Qt 6 i Python), nie wymaga instalacji i działa też jako wersja przenośna.
+Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje `dist\VPS-Pilot.exe` oraz `dist\VPS-Pilot-1.0.7-windows-x64.zip`. Plik EXE waży ok. 50 MB (w środku jest Qt 6 i Python), nie wymaga instalacji i działa też jako wersja przenośna.
 
 Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy usunięciu EXE.
 
@@ -230,6 +231,22 @@ Na Linuksie wykrywane są programy obecne w `PATH`. Edytory tekstowe (Micro, Vim
 - **Pliki lokalne** — edytor dostaje bezpośrednio ścieżkę lokalną.
 - **Pliki zdalne** — plik jest pobierany do katalogu roboczego (`~/.cache/vps-pilot/edit/<sesja>/<hash>/<nazwa>` na Linuksie, `%LOCALAPPDATA%\vps-pilot\cache\edit\<sesja>\<hash>\<nazwa>` na Windows), otwierany w wybranym edytorze, a aplikacja obserwuje go (mtime, rozmiar, SHA-1). Po każdym zapisie zmiany są automatycznie wysyłane z powrotem na serwer przez kolejkę transferów (atomowa podmiana pliku, powiadomienie toast, błąd widoczny w kolejce). Ponowne „Otwórz w” dla tego samego pliku używa tego samego pliku roboczego, więc nie nadpisuje niezapisanych zmian. Katalog roboczy sesji jest usuwany przy zamykaniu karty.
 
+## Import serwerów z WinSCP i FileZilla
+
+W panelu bocznym (nad przyciskiem „Szybkie połączenie”) oraz na ekranie powitalnym jest przycisk **Importuj serwery…**. Program sam wyszukuje zapisane sesje:
+
+- **WinSCP** — sesje z rejestru Windows `HKCU\Software\Martin Prikryl\WinSCP 2\Sessions` oraz plików `WinSCP.ini` (m.in. `%APPDATA%\WinSCP.ini`, `%LOCALAPPDATA%\WinSCP.ini`, `%ProgramFiles(x86)%\WinSCP\WinSCP.ini`, a na Linuksie `~/.config/WinSCP.ini`).
+- **FileZilla** — `sitemanager.xml` (Site Manager) i `recentservers.xml` (ostatnie serwery) z `%APPDATA%\FileZilla` na Windows, `~/.config/FileZilla` na Linuksie lub `~/Library/Application Support/FileZilla` na macOS.
+
+Co robi import:
+
+- **Protokoły:** FTP (`FSProtocol=5` w WinSCP, `Protocol=0` w FileZilla) i SFTP/SSH (`FSProtocol=0/1/2`, `Protocol=1`) — mapowane na profile FTP (port 21) i SFTP (port 22) z portem z konfiguracji źródłowej.
+- **Hasła:** hasła FileZilla są dekodowane z base64; hasła WinSCP są odszyfrowywane algorytmem WinSCP (działa dla zapisanych haseł bez hasła głównego). Domyślnie są przenoszone do szyfrowanego sejfu VPS Pilot (Fernet); można odznaczyć „Zapamiętaj hasła z importu”, wtedy program zapyta o hasło przy pierwszym połączeniu. Hasła chronione hasłem głównym WinSCP trzeba będzie wpisać ręcznie — import pokaże taką uwagę.
+- **Scalanie duplikatów:** ten sam serwer zapisany w WinSCP i FileZille (protokół + host + port + użytkownik) jest scalany w jeden wpis (z hasłem, jeśli którekolwiek źródło je ma), a wpisy już obecne w VPS Pilot są oznaczone jako „już jest w VPS Pilot” i domyślnie pomijane.
+- **Nieobsługiwane wpisy:** FTPS/FTPES (TLS), WebDAV, S3 oraz logowanie anonimowe są pokazywane jako pominięte z powodem (VPS Pilot obsługuje SFTP/SSH i zwykły FTP).
+- **Katalogi:** importowane są ścieżki startowe (katalog lokalny i zdalny), jeśli były zapisane; klucze prywatne SSH nie są przenoszone — profil można potem edytować i wskazać klucz ręcznie.
+- Zaznaczanie: każdy wpis ma checkbox; przyciski **Zaznacz wszystkie** / **Odznacz wszystkie** ułatwiają wybór, a **Importuj zaznaczone (N)** zapisuje profile (w razie kolizji nazw dodawany jest sufiks `(2)`, `(3)`…).
+
 ## Aktualizacje
 
 - Po uruchomieniu (po ok. 2,5 s) program w tle sprawdza `releases/latest` w repozytorium GitHub i porównuje wersję z zainstalowaną. Gdy pojawi się nowsza wersja, otwiera się okno **Dostępna aktualizacja** z opisem zmian, przyciskiem **Pobierz aktualizację** i **Otwórz wydanie**.
@@ -274,6 +291,7 @@ VpsPilot/
 │   ├── config.py              # profile, ustawienia, sejf Fernet
 │   ├── sshcore.py             # Paramiko: połączenie, klucze hostów, SFTP, df
 │   ├── ftpclient.py           # FTP: sesja, parser LIST, odczyt/zapis plików, adapter API SFTP
+│   ├── importers.py           # import sesji WinSCP (rejestr/INI) i FileZilla (XML), scalanie duplikatów
 │   ├── updates.py             # sprawdzanie wydań GitHub (Windows/Linux), porównanie wersji
 │   ├── remotebrowser.py       # asynchroniczne listowanie zdalne (wspólny kanał) i wolne miejsce (df)
 │   ├── editors.py             # „Otwórz w…”: wykrywanie edytorów, uruchamianie, auto-upload edycji
@@ -294,6 +312,7 @@ VpsPilot/
 │       ├── transfers_panel.py # dolny panel kolejki
 │       ├── delete_dialog.py   # okno postępu usuwania
 │       ├── update_dialog.py   # okno dostępnej aktualizacji i pobierania
+│       ├── import_dialog.py   # okno importu serwerów z WinSCP / FileZilla
 │       ├── dialogs.py         # dialogi (błędy, potwierdzenia, chmod, klucz hosta)
 │       └── common.py          # przyciski, etykiety, toast, przełącznik
 ├── tests/                     # testy jednostkowe i integracyjne (Linux i Windows, w tym lokalny serwer FTP)
@@ -333,6 +352,7 @@ Zrzuty ekranu w `screenshots/` są generowane przez `scripts/screenshot.py`. Iko
 
 ## Rozwiązywanie problemów
 
+- **Import z WinSCP / FileZilla nie pokazuje moich serwerów** — WinSCP swoje sesje trzyma w rejestrze `HKCU\Software\Martin Prikryl\WinSCP 2\Sessions` lub w `WinSCP.ini`, a FileZilla w `sitemanager.xml` i `recentservers.xml` (`%APPDATA%\FileZilla` na Windows, `~/.config/FileZilla` na Linuksie). Upewnij się, że profile są zapisane w tych programach (nie tylko w otwartej sesji „szybkiego połączenia”). Jeśli WinSCP używa hasła głównego, hasła nie zostaną odszyfrowane — uzupełnij je po imporcie.
 - **Nie mogę połączyć się z serwerem FTP („odrzucono połączenie”, „nie wygląda na serwer SSH”)** — w oknie połączenia wybierz protokół **FTP** i port **21** (SFTP/SSH używa portu 22 i kluczy hosta). Jeśli serwer odrzuca port 22, najprawdopodobniej oferuje tylko FTP. Dane logowania do FTP (host, login, hasło) wpisz w pola host/użytkownik/hasło; ścieżkę katalogu pozostaw pustą (katalog główny `/`).
 - **Terminal lub „Uprawnienia…” nie działa dla połączenia FTP** — to normalne: FTP nie ma powłoki ani `chmod`. Funkcje te są dostępne tylko dla profili SFTP/SSH.
 - **Nie pojawia się informacja o nowej wersji** — sprawdzenie działa w tle i wymaga połączenia z GitHubem; kliknij ikonę pobierania na pasku statusu, aby sprawdzić ręcznie. Automatyczne sprawdzanie można włączyć/wyłączyć w oknie aktualizacji (opcja `check_updates` w `settings.json`); w sieciach bez dostępu do GitHuba ustaw `VPS_PILOT_DISABLE_UPDATE_CHECK=1`.

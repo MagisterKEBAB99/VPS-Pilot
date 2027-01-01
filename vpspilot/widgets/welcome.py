@@ -21,6 +21,7 @@ from .common import make_button
 class WelcomePage(QWidget):
     newRequested = Signal()
     quickRequested = Signal()
+    importRequested = Signal()
     profileRequested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None):
@@ -92,6 +93,10 @@ class WelcomePage(QWidget):
         self.quick_btn = make_button("Szybkie połączenie", "secondary", "zap", "#7dd3fc")
         self.quick_btn.clicked.connect(self.quickRequested.emit)
         buttons.addWidget(self.quick_btn)
+        self.import_btn = make_button("Importuj serwery", "ghost", "download", "#7dd3fc")
+        self.import_btn.setToolTip("Importuj zapisane serwery z WinSCP lub FileZilla")
+        self.import_btn.clicked.connect(self.importRequested.emit)
+        buttons.addWidget(self.import_btn)
         buttons.addStretch(1)
         box.addLayout(buttons)
         box.addSpacing(34)

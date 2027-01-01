@@ -129,6 +129,7 @@ class Sidebar(QFrame):
     deleteRequested = Signal(str)
     newRequested = Signal()
     quickRequested = Signal()
+    importRequested = Signal()
 
     def __init__(self, store: ConnectionStore, parent: QWidget | None = None):
         super().__init__(parent)
@@ -250,6 +251,10 @@ class Sidebar(QFrame):
         line.setFixedHeight(1)
         bl2.addWidget(line)
         bl2.addSpacing(2)
+        self.import_btn = make_button("Importuj serwery…", "ghost", "download", "#7dd3fc")
+        self.import_btn.setToolTip("Importuj zapisane serwery z WinSCP lub FileZilla")
+        self.import_btn.clicked.connect(self.importRequested.emit)
+        bl2.addWidget(self.import_btn)
         self.quick_btn = make_button("Szybkie połączenie", "secondary", "zap", "#7dd3fc")
         self.quick_btn.setObjectName("sidebarSecondary")
         self.quick_btn.setIcon(icon("zap", "#7dd3fc", 16))

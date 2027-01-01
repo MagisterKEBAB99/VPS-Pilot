@@ -1,3 +1,3 @@
 """VPS Pilot - nowoczesny klient SFTP, FTP i SSH dla Linuksa (Arch) i Windows."""
 
-__version__ = "1.0.6"
+__version__ = "1.0.7"
