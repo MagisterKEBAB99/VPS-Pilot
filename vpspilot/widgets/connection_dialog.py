@@ -87,6 +87,18 @@ class ConnectionDialog(BaseDialog):
         if self.mode != "quick":
             self.body.addWidget(_labeled("Nazwa połączenia", self.name_edit))
 
+        self.protocol_seg = SegmentedControl([("sftp", "SFTP / SSH", "terminal"), ("ftp", "FTP", "globe")], "sftp")
+        self.protocol_seg.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.body.addWidget(_labeled("Protokół", self.protocol_seg))
+        self.protocol_hint = QLabel(
+            "FTP przesyła login, hasło i pliki jawnie (bez szyfrowania) — używaj tylko, gdy serwer nie oferuje SFTP/SSH. "
+            "Terminal SSH i zmiana uprawnień są niedostępne dla połączeń FTP."
+        )
+        self.protocol_hint.setObjectName("fieldHint")
+        self.protocol_hint.setWordWrap(True)
+        self.protocol_hint.hide()
+        self.body.addWidget(self.protocol_hint)
+
         self.host_edit = QLineEdit()
         self.host_edit.setObjectName("dialogInput")
         self.host_edit.setPlaceholderText("np. 203.0.113.10 lub vps.example.com")
@@ -170,6 +182,7 @@ class ConnectionDialog(BaseDialog):
         self.auth_layout.addWidget(key_page)
         self._auth_key_page = key_page
         self.auth_seg.changed.connect(self._on_auth_changed)
+        self.protocol_seg.changed.connect(self._on_protocol_changed)
         self.body.addWidget(self.auth_container)
 
         self.local_dir_edit = QLineEdit()
@@ -200,9 +213,13 @@ class ConnectionDialog(BaseDialog):
 
     # -- wypełnienie ---------------------------------------------------------
     def _apply_profile(self, p: ConnectionProfile) -> None:
+        protocol = "ftp" if p.protocol == "ftp" else "sftp"
+        default_port = 21 if protocol == "ftp" else 22
+        self.protocol_seg.set_value(protocol, emit=False)
         self.name_edit.setText(p.name)
         self.host_edit.setText(p.host)
-        self.port_edit.setText(str(p.port or 22))
+        self.port_edit.setText(str(p.port or default_port))
+        self.port_edit.setPlaceholderText(str(default_port))
         self.user_edit.setText(p.username)
         self.password_edit.setText(p.password)
         self.remember_password.setChecked(bool(p.save_password and p.password))
@@ -211,16 +228,44 @@ class ConnectionDialog(BaseDialog):
         self.remember_passphrase.setChecked(bool(p.save_passphrase and p.passphrase))
         self.local_dir_edit.setText(p.local_dir)
         self.remote_dir_edit.setText(p.remote_dir)
-        idx = 1 if p.auth_type == "key" else 0
+        idx = 1 if (p.auth_type == "key" and protocol == "sftp") else 0
         self.auth_seg.set_value("password" if idx == 0 else "key", emit=False)
         self._show_auth_page(idx)
+        self._update_protocol_ui(protocol)
         self.save_connection_box.setChecked(False)
 
     def _show_auth_page(self, idx: int) -> None:
         self._auth_password_page.setVisible(idx == 0)
         self._auth_key_page.setVisible(idx == 1)
 
+    def _update_protocol_ui(self, protocol: str) -> None:
+        is_ftp = protocol == "ftp"
+        self.protocol_hint.setVisible(is_ftp)
+        key_btn = self.auth_seg._buttons.get("key")
+        if key_btn is not None:
+            key_btn.setEnabled(not is_ftp)
+        if is_ftp:
+            self.auth_seg.set_value("password", emit=False)
+            self._show_auth_page(0)
+        self.password_edit.setPlaceholderText("Hasło do konta FTP" if is_ftp else "Hasło do konta SSH")
+        self.remote_dir_edit.setPlaceholderText("/ (katalog FTP)" if is_ftp else "~ (katalog domowy)")
+
+    def _on_protocol_changed(self, key: str) -> None:
+        is_ftp = key == "ftp"
+        old_default = "22" if is_ftp else "21"
+        new_default = "21" if is_ftp else "22"
+        if self.port_edit.text().strip() in ("", old_default):
+            self.port_edit.setText(new_default)
+        self.port_edit.setPlaceholderText(new_default)
+        self._update_protocol_ui(key)
+        self.error_frame.setVisible(False)
+        self.adjustSize()
+
     def _on_auth_changed(self, key: str) -> None:
+        if key == "key" and self.protocol_seg.current_key() == "ftp":
+            self.auth_seg.set_value("password", emit=False)
+            self._show_auth_page(0)
+            return
         self._show_auth_page(1 if key == "key" else 0)
         self.error_frame.setVisible(False)
         self.adjustSize()
@@ -244,12 +289,17 @@ class ConnectionDialog(BaseDialog):
         self.error_frame.setVisible(True)
         self.adjustSize()
 
-    def _parse_host(self, raw_host: str, raw_user: str, raw_port: str) -> tuple[str, str, str]:
+    def _parse_host(self, raw_host: str, raw_user: str, raw_port: str, default_port: str = "22") -> tuple[str, str, str]:
         host = raw_host.strip()
         user = raw_user.strip()
         port = raw_port.strip()
-        host = re.sub(r"^[A-Za-z][A-Za-z0-9+.-]*://", "", host).strip()
-        host = host.rstrip("/")
+        match = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", host)
+        if match:
+            host = host[match.end():]
+            if "/" in host:
+                host = host.split("/", 1)[0]
+        else:
+            host = host.rstrip("/")
         if "@" in host:
             left, right = host.rsplit("@", 1)
             if left and not user:
@@ -259,16 +309,21 @@ class ConnectionDialog(BaseDialog):
             end = host.find("]")
             rest = host[end + 1:]
             host = host[1:end]
-            if rest.startswith(":") and rest[1:].isdigit() and (not port or port == "22"):
+            if rest.startswith(":") and rest[1:].isdigit() and (not port or port == default_port):
                 port = rest[1:]
         elif host.count(":") == 1:
             left, right = host.split(":", 1)
-            if right.isdigit() and (not port or port == "22"):
+            if right.isdigit() and (not port or port == default_port):
                 host, port = left, right
         return host, user, port
 
     def accept(self) -> None:  # type: ignore[override]
-        host, username, port_text = self._parse_host(self.host_edit.text(), self.user_edit.text(), self.port_edit.text())
+        protocol = self.protocol_seg.current_key() if hasattr(self, "protocol_seg") else "sftp"
+        is_ftp = protocol == "ftp"
+        default_port = "21" if is_ftp else "22"
+        host, username, port_text = self._parse_host(
+            self.host_edit.text(), self.user_edit.text(), self.port_edit.text(), default_port
+        )
         if not host:
             self._show_error("Podaj adres serwera (host lub adres IP).")
             self.host_edit.setFocus()
@@ -278,7 +333,7 @@ class ConnectionDialog(BaseDialog):
             self.host_edit.setFocus()
             return
         if not username:
-            self._show_error("Podaj nazwę użytkownika SSH.")
+            self._show_error("Podaj nazwę użytkownika FTP." if is_ftp else "Podaj nazwę użytkownika SSH.")
             self.user_edit.setFocus()
             return
         if any(ch.isspace() for ch in username):
@@ -286,7 +341,7 @@ class ConnectionDialog(BaseDialog):
             self.user_edit.setFocus()
             return
         try:
-            port = int(port_text or "22")
+            port = int(port_text or default_port)
         except ValueError:
             port = -1
         if not 1 <= port <= 65535:
@@ -294,7 +349,7 @@ class ConnectionDialog(BaseDialog):
             self.port_edit.setFocus()
             return
 
-        auth_type = "key" if self.auth_seg.current_key() == "key" else "password"
+        auth_type = "key" if (not is_ftp and self.auth_seg.current_key() == "key") else "password"
         key_path = self.key_edit.text().strip()
         if auth_type == "key":
             if not key_path:
@@ -329,11 +384,15 @@ class ConnectionDialog(BaseDialog):
 
         profile = self._original.copy()
         profile.name = name
+        profile.protocol = protocol
         profile.host = host
         profile.port = port
         profile.username = username
         profile.auth_type = auth_type
-        profile.private_key = key_path if auth_type == "key" else self.key_edit.text().strip()
+        if auth_type == "key":
+            profile.private_key = key_path
+        else:
+            profile.private_key = "" if is_ftp else self.key_edit.text().strip()
         profile.local_dir = local_dir
         profile.remote_dir = remote_dir
         profile.save_password = bool(auth_type == "password" and self.remember_password.isChecked())

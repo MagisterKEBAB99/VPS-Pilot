@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("VPS_PILOT_DISABLE_UPDATE_CHECK", "1")
 logging.getLogger("paramiko").setLevel(logging.CRITICAL)
 
 from PySide6.QtGui import QColor, QFontDatabase, QPainter, QPixmap  # noqa: E402

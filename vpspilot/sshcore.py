@@ -124,7 +124,10 @@ def describe_connect_error(exc: BaseException, host: str, port: int) -> str:
     if isinstance(exc, paramiko.SSHException):
         low = str(exc).lower()
         if "banner" in low:
-            return f"Host {target} nie wygląda na serwer SSH (nieprawidłowa odpowiedź powitalna)."
+            return (
+                f"Host {target} nie wygląda na serwer SSH (nieprawidłowa odpowiedź powitalna). "
+                "Jeśli to serwer FTP, wybierz protokół FTP w ustawieniach połączenia."
+            )
         if "no authentication methods" in low or "authentication" in low:
             return "Serwer odrzucił uwierzytelnianie. Sprawdź login, hasło lub klucz."
         return f"Błąd protokołu SSH ({target}): {exc}"

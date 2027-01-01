@@ -20,7 +20,7 @@ def _ensure_std_streams() -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vps-pilot",
-        description="VPS Pilot — dwupanelowy klient SFTP i terminal SSH dla Linuksa i Windows.",
+        description="VPS Pilot — dwupanelowy klient SFTP, FTP i terminala SSH dla Linuksa i Windows.",
     )
     parser.add_argument("--version", action="version", version=f"VPS Pilot {__version__}")
     parser.add_argument(

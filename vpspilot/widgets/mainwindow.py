@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from PySide6.QtCore import QByteArray, QSize, Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -31,12 +33,14 @@ from ..icons import (
     logo_icon,
 )
 from ..sshcore import AuthError, HostKeyRejected, PassphraseRequired, VpsError
+from ..updates import UpdateCheck, is_newer
 from .common import Toast, icon_button
 from .connection_dialog import ConnectionDialog
 from .dialogs import ask_password, confirm, confirm_host_key, show_error
 from .session import SessionPage
 from .sidebar import Sidebar
 from .terminal import TerminalWidget
+from .update_dialog import UpdateDialog
 from .welcome import WelcomePage
 
 
@@ -47,7 +51,7 @@ class MainWindow(QMainWindow):
         self._sessions: list[SessionPage] = []
         self._shortcuts: list[QShortcut] = []
 
-        self.setWindowTitle("VPS Pilot — SFTP & SSH")
+        self.setWindowTitle("VPS Pilot — SFTP, FTP & SSH")
         self.setWindowIcon(logo_icon())
         self.setMinimumSize(1140, 700)
         self.resize(1440, 900)
@@ -116,12 +120,18 @@ class MainWindow(QMainWindow):
         self.status_left = QLabel("Gotowe")
         self.status_left.setObjectName("statusText")
         stl.addWidget(self.status_left, 1)
+        self.update_btn = icon_button("download", "Sprawdź aktualizacje", MUTED, 14, 26)
+        self.update_btn.clicked.connect(lambda: self.check_for_updates(manual=True))
+        stl.addWidget(self.update_btn, 0, Qt.AlignVCenter)
         self.status_right = QLabel(f"VPS Pilot {__version__}")
         self.status_right.setObjectName("statusRight")
         stl.addWidget(self.status_right, 0)
         cl.addWidget(status)
 
         self.toast = Toast(root)
+        self.update_checker = UpdateCheck(self)
+        self.update_checker.finished.connect(self._on_update_checked)
+        self._update_manual = False
 
         # -- sygnały
         self.sidebar.connectRequested.connect(self.connect_profile)
@@ -138,6 +148,7 @@ class MainWindow(QMainWindow):
         self._refresh_welcome_recent()
         self._restore_geometry()
         self._update_status()
+        QTimer.singleShot(2500, self._auto_check_updates)
 
     # ------------------------------------------------------------- skróty ----
     def _bind_shortcuts(self) -> None:
@@ -194,7 +205,7 @@ class MainWindow(QMainWindow):
         if session is None:
             self.status_dot.setPixmap(dot_pixmap(MUTED, 7))
             self.status_left.setText("Gotowe — wybierz połączenie lub utwórz nowe.")
-            self.status_right.setText(f"VPS Pilot {__version__}  •  SFTP • SSH • Terminal")
+            self.status_right.setText(f"VPS Pilot {__version__}  •  SFTP • FTP • SSH")
             return
         state = session.status_state
         color = {"connected": ACCENT_GREEN, "connecting": ACCENT_AMBER, "disconnected": ACCENT_RED}.get(state, MUTED)
@@ -211,7 +222,10 @@ class MainWindow(QMainWindow):
         if summary:
             self.status_right.setText(summary)
         elif state == "connected":
-            self.status_right.setText("SFTP  •  SSH  •  szyfrowanie")
+            if session.profile.is_ftp:
+                self.status_right.setText("FTP  •  połączenie jawne")
+            else:
+                self.status_right.setText("SFTP  •  SSH  •  szyfrowanie")
         else:
             self.status_right.setText(f"VPS Pilot {__version__}")
 
@@ -545,6 +559,44 @@ class MainWindow(QMainWindow):
 
     def _on_session_status_for_sidebar(self) -> None:
         self.sidebar.set_connected(self._connected_profile_ids())
+
+    # ----------------------------------------------------------- aktualizacje ---
+    def _auto_check_updates(self) -> None:
+        if os.environ.get("VPS_PILOT_DISABLE_UPDATE_CHECK"):
+            return
+        if self.store.get_setting("check_updates", True) is False:
+            return
+        self.check_for_updates(manual=False)
+
+    def check_for_updates(self, manual: bool = True) -> None:
+        if self.update_checker.busy:
+            if manual:
+                self.show_toast("Sprawdzanie aktualizacji już trwa…", "info")
+            return
+        self._update_manual = bool(manual)
+        self.update_checker.start()
+        if manual:
+            self.show_toast("Sprawdzam aktualizacje…", "info")
+
+    def _on_update_checked(self, info, error: str) -> None:
+        manual = self._update_manual
+        self._update_manual = False
+        if error:
+            if manual:
+                show_error(self, "Nie udało się sprawdzić aktualizacji", str(error))
+            return
+        if info is None:
+            return
+        newer = is_newer(info.version, __version__)
+        if newer:
+            self.update_btn.setToolTip(f"Dostępna aktualizacja VPS Pilot {info.version}")
+            if not manual and self.store.get_setting("last_update_notified") == info.version:
+                return
+            if not manual:
+                self.store.set_setting("last_update_notified", info.version)
+            UpdateDialog(self, __version__, info, store=self.store, newer=True).exec()
+        elif manual:
+            UpdateDialog(self, __version__, info, store=self.store, newer=False).exec()
 
     # ------------------------------------------------------------- zamykanie ---
     def closeEvent(self, event) -> None:  # type: ignore[override]

@@ -28,6 +28,7 @@ from .. import localfs
 from ..config import ConnectionProfile, ConnectionStore
 from ..deletion import DeleteJob
 from ..editors import EditorController, EditorSpec, editor_icon
+from ..ftpclient import FTPSession
 from ..formatting import (
     format_size,
     format_speed,
@@ -86,7 +87,10 @@ class SessionPage(QWidget):
         self.store = store
         self.host_key_callback = host_key_callback
         self.session_id = uuid.uuid4().hex
-        self.core = SSHSession(self.profile, store.known_hosts_path, self._on_host_key)
+        if self.profile.is_ftp:
+            self.core = FTPSession(self.profile)
+        else:
+            self.core = SSHSession(self.profile, store.known_hosts_path, self._on_host_key)
         self.connected = False
         self.connecting = False
         self._shut_down = False
@@ -146,7 +150,8 @@ class SessionPage(QWidget):
         self.title_label.setObjectName("sessionTitle")
         self.title_label.setMinimumWidth(120)
         titles.addWidget(self.title_label)
-        addr = QLabel(f"{self.profile.endpoint}  •  SFTP + SSH")
+        protocol_label = "FTP" if self.profile.is_ftp else "SFTP + SSH"
+        addr = QLabel(f"{self.profile.endpoint}  •  {protocol_label}")
         addr.setObjectName("sessionAddr")
         titles.addWidget(addr)
         hl.addLayout(titles, 1)
@@ -168,6 +173,9 @@ class SessionPage(QWidget):
 
         self.view_seg = SegmentedControl([("files", "Pliki", "folder"), ("terminal", "Terminal", "terminal")], "files")
         self.view_seg.changed.connect(self._switch_view)
+        if self.profile.is_ftp:
+            # FTP nie ma kanału powłoki — terminal SSH jest niedostępny.
+            self.view_seg.hide()
         hl.addWidget(self.view_seg, 0, Qt.AlignVCenter)
 
         self.disconnect_btn = icon_button("power", "Zamknij połączenie (Ctrl+Shift+W)", "#f0a9b3", 16, 32)
@@ -261,9 +269,13 @@ class SessionPage(QWidget):
             self.profile.display_name,
             self.profile.endpoint,
             unavailable_provider=lambda: (
-                "Serwer nie obsługuje dodatkowych kanałów SSH — terminal jest niedostępny."
-                if self.core.extra_channels_blocked
-                else None
+                "Terminal SSH jest niedostępny dla połączeń FTP."
+                if self.profile.is_ftp
+                else (
+                    "Serwer nie obsługuje dodatkowych kanałów SSH — terminal jest niedostępny."
+                    if self.core.extra_channels_blocked
+                    else None
+                )
             ),
             report_blocked=lambda: setattr(self.core, "extra_channels_blocked", True),
         )
@@ -1108,6 +1120,14 @@ class SessionPage(QWidget):
         entries = self.remote_pane.selected_entries()
         if not entries or not self._ensure_connected():
             return
+        if not getattr(self.core, "supports_chmod", True):
+            show_error(
+                self,
+                "Zmiana uprawnień niedostępna",
+                "Serwer FTP nie obsługuje zmiany uprawnień (chmod).",
+                "Uprawnienia plików możesz zmienić w panelu hostingu lub przez SFTP/SSH.",
+            )
+            return
         first = entries[0]
         mode = ask_permissions(self, first.name, first.mode & 0o777, first.is_dir)
         if mode is None or not self._ensure_connected():
@@ -1239,6 +1259,8 @@ class SessionPage(QWidget):
                 act_rename.triggered.connect(lambda _c=False: self.rename_selected("remote"))
                 act_perm = menu.addAction(make_icon("sliders", MUTED, 15), "Uprawnienia…")
                 act_perm.triggered.connect(lambda _c=False: self.change_permissions())
+                if not getattr(self.core, "supports_chmod", True):
+                    act_perm.setVisible(False)
                 act_del = menu.addAction(make_icon("trash", ACCENT_RED, 15), "Usuń")
                 act_del.triggered.connect(lambda _c=False: self.delete_selected("remote"))
             menu.addSeparator()

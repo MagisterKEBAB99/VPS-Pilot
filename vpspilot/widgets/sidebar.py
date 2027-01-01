@@ -156,7 +156,7 @@ class Sidebar(QFrame):
         brand_title = QLabel("VPS Pilot")
         brand_title.setObjectName("brandTitle")
         titles.addWidget(brand_title)
-        brand_sub = QLabel("SFTP & SSH Manager")
+        brand_sub = QLabel("SFTP, FTP & SSH Manager")
         brand_sub.setObjectName("brandSub")
         titles.addWidget(brand_sub)
         bl.addLayout(titles, 1)

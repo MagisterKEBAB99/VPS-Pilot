@@ -50,7 +50,7 @@ class WelcomePage(QWidget):
         # -- pigułka
         pill_row = QHBoxLayout()
         pill_row.addStretch(1)
-        pill = QLabel("SFTP   •   SSH   •   TERMINAL")
+        pill = QLabel("SFTP   •   FTP   •   SSH   •   TERMINAL")
         pill.setObjectName("welcomePill")
         pill_row.addWidget(pill)
         pill_row.addStretch(1)
@@ -73,7 +73,7 @@ class WelcomePage(QWidget):
         sub_layout.setContentsMargins(0, 0, 0, 0)
         sub_layout.setSpacing(0)
         subtitle = QLabel(
-            "Przeglądaj pliki serwera, przesyłaj je w obie strony i pracuj w terminalu SSH —\n"
+            "Przeglądaj pliki serwera przez SFTP lub FTP, przesyłaj je w obie strony i pracuj w terminalu SSH —\n"
             "wszystko w jednym, szybkim programie."
         )
         subtitle.setObjectName("welcomeSubtitle")
@@ -100,7 +100,7 @@ class WelcomePage(QWidget):
         cards = QHBoxLayout()
         cards.setSpacing(14)
         features = [
-            ("folder", ACCENT, "Dwupanelowy SFTP", "Przeglądaj pliki lokalne i zdalne obok siebie. Przeciągaj, kopiuj, zmieniaj nazwy i uprawnienia."),
+            ("folder", ACCENT, "Dwupanelowy SFTP i FTP", "Przeglądaj pliki lokalne i zdalne obok siebie. Przeciągaj, kopiuj, zmieniaj nazwy i uprawnienia."),
             ("terminal", ACCENT_TEAL, "Terminal SSH", "Pełny terminal ANSI w osobnej zakładce — z historią, zaznaczaniem i schowkiem."),
             ("arrow-up-down", ACCENT_VIOLET, "Kolejka transferów", "Postęp, prędkość i anulowanie w czasie rzeczywistym. Przesyłaj równolegle wiele plików."),
         ]

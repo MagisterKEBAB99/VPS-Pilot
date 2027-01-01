@@ -1,11 +1,11 @@
 # VPS Pilot
 
-**Nowoczesny, dwupanelowy klient SFTP i SSH dla Arch Linux i Windows** — w duchu WinSCP, napisany w Pythonie z PySide6 (Qt 6).
-Zarządzaj plikami na VPS po SFTP, przesyłaj je w obie strony z kolejką i postępem, a równolegle pracuj w terminalu SSH — wszystko w jednym ciemnym interfejsie.
+**Nowoczesny, dwupanelowy klient SFTP, FTP i SSH dla Arch Linux i Windows** — w duchu WinSCP, napisany w Pythonie z PySide6 (Qt 6).
+Zarządzaj plikami na VPS lub hostingu (SFTP albo FTP), przesyłaj je w obie strony z kolejką i postępem, a równolegle pracuj w terminalu SSH — wszystko w jednym ciemnym interfejsie. Program sam sprawdza też, czy na GitHubie jest nowsza wersja.
 
 ## Szybki start (Windows)
 
-Pobierz gotowy plik **[VPS-Pilot.exe z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** (`VPS-Pilot-1.0.5-windows-x64.zip`), rozpakuj archiwum i uruchom `VPS-Pilot.exe` — nie wymaga instalacji Pythona ani uprawnień administratora.
+Pobierz gotowy plik **[VPS-Pilot.exe z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** (`VPS-Pilot-1.0.6-windows-x64.zip`), rozpakuj archiwum i uruchom `VPS-Pilot.exe` — nie wymaga instalacji Pythona ani uprawnień administratora.
 
 > Plik nie jest podpisany certyfikatem, więc SmartScreen może pokazać „Windows chronił komputer”. Wybierz **Więcej informacji → Uruchom mimo to**.
 
@@ -26,16 +26,17 @@ chmod +x install.sh && ./install.sh --system-deps
 vps-pilot
 ```
 
-W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.5-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.5-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
+W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.6-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.6-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
 
-Po uruchomieniu: **Nowe połączenie** → host, port, użytkownik i hasło lub klucz SSH → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
+Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** albo **FTP** → host, port (22 dla SFTP lub 21 dla FTP), użytkownik i hasło (dla SFTP też klucz SSH) → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
 
 ![Główne okno VPS Pilot](screenshots/main.png)
 
 ## Funkcje
 
-- **Profile połączeń** — nazwa, host, port, użytkownik, hasło lub klucz prywatny (OpenSSH/PEM: RSA, ECDSA, Ed25519), katalog startowy lokalny i zdalny, szyfrowane zapamiętywanie haseł, wyszukiwanie, edycja, duplikowanie i usuwanie profili.
+- **Profile połączeń** — protokół **SFTP / SSH** lub **FTP**, nazwa, host, port (domyślnie 22 dla SFTP, 21 dla FTP), użytkownik, hasło lub klucz prywatny (OpenSSH/PEM: RSA, ECDSA, Ed25519), katalog startowy lokalny i zdalny, szyfrowane zapamiętywanie haseł, wyszukiwanie, edycja, duplikowanie i usuwanie profili.
 - **Szybkie połączenie** — połączenie bez zapisywania profilu (opcjonalnie można je zapisać).
+- **Obsługa FTP** — zwykły FTP (np. hosting shared z vsftpd), osobne połączenie danych dla każdego transferu (listowanie i transfery się nie blokują), obsługa polskich znaków w nazwach, tworzenie plików i katalogów, zmiana nazwy, usuwanie rekurencyjne, pobieranie i wysyłanie w tle. Dla FTP terminal SSH i `chmod` są niedostępne (serwer FTP ich nie obsługuje).
 - **Dwupanelowy menedżer plików** — komputer lokalny po lewej, serwer VPS po prawej; osobne stosy nawigacji, pasek ścieżki (wpisywanie ścieżek, `~`, ścieżki względne), sortowanie po kolumnach, zaznaczanie wielokrotne, skrót do katalogu domowego.
 - **Pełen zestaw operacji** — nowy folder, **nowy plik** (pusty plik w bieżącym katalogu panelu lokalnego lub zdalnego), zmiana nazwy, trwałe usuwanie rekurencyjne (w tle, z oknem postępu i przyciskiem **Anuluj** — również dużych katalogów), uprawnienia `chmod` w wygodnym oknie (checkboxy + tryb ósemkowy), kopiowanie ścieżek, otwieranie plików lokalnych w aplikacji systemowej, wolne miejsce na dysku lokalnym i zdalnym (`df`).
 - **Otwórz w… (edytory jak w Dolphinie)** — menu „Otwórz w: &lt;domyślny edytor&gt;” oraz podmenu z edytorami zainstalowanymi na komputerze: na Linuksie Kate, Code - OSS/VSCodium, KWrite, Gedit, GNOME Text Editor, Mousepad, Micro, Vim, Neovim; na Windows Visual Studio Code, VSCodium, Notepad++, Sublime Text, Notatnik, Micro, Vim, Neovim (w Windows Terminal) oraz „Inny program…”. Pliki zdalne są pobierane do katalogu roboczego, a każdy zapis w edytorze jest automatycznie wysyłany na serwer.
@@ -43,7 +44,8 @@ Po uruchomieniu: **Nowe połączenie** → host, port, użytkownik i hasło lub 
 - **Drag & drop** — przeciągnij pliki z menedżera systemowego na prawy panel (wysyłka), z lewego panelu na prawy (wysyłka), z prawego na lewy (pobieranie). Działa też w drugą stronę: pliki zdalne można przeciągnąć na panel lokalny.
 - **Terminal SSH** — pełny emulator ANSI/VT (pyte) na kanale powłoki: 16 kolorów, 256 kolorów i truecolor, pogrubienie/kursywa/podkreślenie, historia 5000 linii, przewijanie kółkiem, zaznaczanie tekstu myszą (także dwuklikiem), kopiowanie/wklejanie, obsługa `SIGWINCH` przy zmianie rozmiaru okna.
 - **Wiele sesji** — wiele otwartych połączeń w zakładkach, osobny stan każdej sesji, zamykanie z ostrzeżeniem przy aktywnych transferach, przywracanie geometrii okna.
-- **Bezpieczeństwo** — weryfikacja kluczy hostów (TOFU z odciskiem SHA-256 i zapisem w `known_hosts`), hasła szyfrowane lokalnie (Fernet), restrykcyjne uprawnienia plików konfiguracji.
+- **Bezpieczeństwo** — weryfikacja kluczy hostów (TOFU z odciskiem SHA-256 i zapisem w `known_hosts`), hasła szyfrowane lokalnie (Fernet), restrykcyjne uprawnienia plików konfiguracji. Uwaga: zwykły FTP przesyła login, hasło i pliki jawnie (bez szyfrowania) — wybieraj go tylko, gdy serwer nie oferuje SFTP/SSH.
+- **Aktualizacje** — program sprawdza przy starcie GitHub Releases i pokazuje okno z informacją o nowej wersji oraz przyciskiem **Pobierz aktualizację** (dla Windows i Linux wybiera właściwy plik z wydania). Przycisk sprawdzania znajduje się też na pasku statusu, a automatyczne sprawdzanie można wyłączyć w oknie aktualizacji.
 - **Arch Linux i Linux** — instalator użytkownika (`install.sh`), natywny `PKGBUILD` (`makepkg -si`), wpis `.desktop`, ikony hicolor, launcher w `/usr/bin` lub `~/.local/bin`, archiwum źródeł w wydaniu oraz skrypt `packaging/linux/build.sh` budujący samodzielny plik binarny (PyInstaller, bez instalacji Pythona).
 - **Windows** — samodzielny plik `VPS-Pilot.exe` (PyInstaller, jeden plik, bez konsoli i bez instalacji Pythona), ikona aplikacji i metadane wersji w pliku EXE, skrypt budujący `packaging\windows\build.ps1` oraz archiwum ZIP w wydaniach na GitHubie.
 
@@ -68,17 +70,17 @@ Wymagania: Arch Linux (lub pochodny: EndeavourOS, CachyOS, Manjaro…), Python �
 
 ### Sposób 0 — archiwum źródeł z wydania (Linux)
 
-W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.5-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
+W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.6-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
 
 ```bash
-tar -xzf VPS-Pilot-1.0.5-linux.tar.gz
-cd VPS-Pilot-1.0.5
+tar -xzf VPS-Pilot-1.0.6-linux.tar.gz
+cd VPS-Pilot-1.0.6
 
 # instalacja jak na Arch Linux (z pakietów systemowych lub z .venv):
 ./install.sh --system-deps     # albo: ./install.sh / makepkg -si
 
 # opcjonalnie: samodzielny plik binarny na Twojej dystrybucji (PyInstaller):
-./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.5-linux-x86_64
+./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.6-linux-x86_64
 ```
 
 Skrypt `packaging/linux/build.sh` tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje jednoplikowy program dla x86_64 (obok niego powstaje archiwum `.tar.gz`). Zbudowany plik nie wymaga Pythona ani Qt w systemie; konfiguracja trafia do `~/.config/vps-pilot`.
@@ -133,7 +135,7 @@ Wymagania: Windows 10/11 (x64). Do uruchomienia gotowego pliku nie trzeba nic in
 
 ### Sposób 1 — gotowy plik z wydania
 
-1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.5-windows-x64.zip`.
+1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.6-windows-x64.zip`.
 2. Rozpakuj archiwum w dowolnym katalogu (np. `C:\Program Files\VPS Pilot` lub na pulpicie).
 3. Uruchom `VPS-Pilot.exe`. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
 4. Opcjonalnie przypnij `VPS-Pilot.exe` do paska zadań lub utwórz skrót na pulpicie.
@@ -158,18 +160,19 @@ cd VPS-Pilot
 powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 ```
 
-Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje `dist\VPS-Pilot.exe` oraz `dist\VPS-Pilot-1.0.5-windows-x64.zip`. Plik EXE waży ok. 50 MB (w środku jest Qt 6 i Python), nie wymaga instalacji i działa też jako wersja przenośna.
+Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje `dist\VPS-Pilot.exe` oraz `dist\VPS-Pilot-1.0.6-windows-x64.zip`. Plik EXE waży ok. 50 MB (w środku jest Qt 6 i Python), nie wymaga instalacji i działa też jako wersja przenośna.
 
 Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy usunięciu EXE.
 
 ## Pierwsze kroki
 
 1. Kliknij **Nowe połączenie** (lub **Szybkie połączenie**, jeśli nie chcesz zapisywać profilu).
-2. Podaj nazwę, host/IP, port (domyślnie 22), użytkownika oraz sposób uwierzytelniania:
-   - **Hasło** — możesz zaznaczyć „Zapamiętaj hasło (szyfrowane lokalnie)”;
-   - **Klucz SSH** — wskaż plik klucza (np. `~/.ssh/id_ed25519`) i ewentualne hasło klucza.
-3. Przy pierwszym połączeniu z nowym hostem pojawi się okno z **odciskiem SHA-256 klucza hosta** — porównaj go z kluczem na serwerze i zaufaj tylko, jeśli się zgadza.
-4. Po połączeniu zobaczysz dwa panele plików. Zaznacz elementy po lewej i użyj przycisku **Wyślij** (lub `F5`), albo po prawej i **Pobierz** (`F6`). Dwuklik na pliku zdalnym pobiera go do bieżącego katalogu lokalnego; dwuklik na katalogu wchodzi do niego.
+2. Wybierz protokół: **SFTP / SSH** (port 22) albo **FTP** (port 21).
+3. Podaj nazwę, host/IP, port, użytkownika oraz sposób uwierzytelniania:
+   - **Hasło** — możesz zaznaczyć „Zapamiętaj hasło (szyfrowane lokalnie)” (dla FTP dostępne jest tylko logowanie hasłem);
+   - **Klucz SSH** (tylko SFTP) — wskaż plik klucza (np. `~/.ssh/id_ed25519`) i ewentualne hasło klucza.
+4. Przy pierwszym połączeniu z nowym hostem pojawi się okno z **odciskiem SHA-256 klucza hosta** — porównaj go z kluczem na serwerze i zaufaj tylko, jeśli się zgadza (dotyczy SFTP/SSH).
+5. Po połączeniu zobaczysz dwa panele plików. Zaznacz elementy po lewej i użyj przycisku **Wyślij** (lub `F5`), albo po prawej i **Pobierz** (`F6`). Dwuklik na pliku zdalnym pobiera go do bieżącego katalogu lokalnego; dwuklik na katalogu wchodzi do niego.
 
 ## Skróty klawiszowe
 
@@ -200,6 +203,7 @@ Skróty `F2`, `F5`–`F7`, `Delete` i `Backspace` działają tylko wtedy, gdy fo
 - **Klucze prywatne** nie są kopiowane ani modyfikowane — aplikacja wczytuje je tylko do pamięci. Obsługiwane są klucze OpenSSH i PEM (RSA, ECDSA, Ed25519), także zaszyfrowane hasłem, oraz certyfikaty `*-cert.pub`. Pliki PuTTY `.ppk` trzeba przekonwertować: `puttygen klucz.ppk -O private-openssh -o ~/.ssh/id_ed25519`.
 - **Klucze hostów** są weryfikowane. Nieznany host wymaga potwierdzenia odcisku SHA-256; zaakceptowane klucze trafiają do `known_hosts` w katalogu konfiguracji (`~/.config/vps-pilot/known_hosts` na Linuksie, `%APPDATA%\vps-pilot\known_hosts` na Windows; na Linuksie `0600`). Zmiana klucza hosta jest traktowana jako błąd bezpieczeństwa (jak w OpenSSH). Aplikacja honoruje też `~/.ssh/known_hosts` (na Windows `%USERPROFILE%\.ssh\known_hosts`) i systemowy `/etc/ssh/ssh_known_hosts` na Linuksie.
 - Uwaga: klucz sejfu chroni hasła przed przypadkowym odczytem (np. w kopii zapasowej lub przez innego użytkownika systemu), ale nie przed złośliwym kodem działającym jako zalogowany użytkownik. Do ochrony sprzętowej/agentowej używaj `ssh-agent` lub zewnętrznego menedżera sekretów.
+- **FTP** to protokół bez szyfrowania: login, hasło i przesyłane pliki idą jawnie. Aplikacja ostrzega o tym w oknie połączenia — używaj FTP tylko wtedy, gdy serwer (np. hosting shared) nie oferuje SFTP/SSH. Hasło FTP jest przechowywane w tym samym szyfrowanym sejfie Fernet.
 
 ## Terminal — szczegóły i ograniczenia
 
@@ -208,6 +212,7 @@ Skróty `F2`, `F5`–`F7`, `Delete` i `Backspace` działają tylko wtedy, gdy fo
 - Kółko myszy przewija historię. Kursor jest statyczny (bez animacji migania), więc nie rozprasza.
 - Brak obsługi raportowania myszy w aplikacjach TUI (np. klikanie w `htop`/`vim` myszą) oraz wklejania bracketed-paste — `vim`, `nano`, `htop`, `systemctl`, `mc` działają klawiaturowo. To świadome ograniczenie lekkiego emulatora; do zaawansowanych TUI można użyć zwykłego `ssh` w osobnym oknie.
 - Terminal uruchamia się leniwie przy pierwszym przełączeniu na zakładkę **Terminal**; po zerwaniu połączenia można go uruchomić ponownie przyciskiem **Uruchom ponownie**.
+- Terminal SSH (`Pliki` / `Terminal`) jest dostępny tylko dla połączeń SFTP/SSH — dla FTP przełącznik jest ukryty, bo FTP nie ma kanału powłoki.
 
 ## Otwórz w… (edytory) i edycja plików zdalnych
 
@@ -224,6 +229,14 @@ Na Linuksie wykrywane są programy obecne w `PATH`. Edytory tekstowe (Micro, Vim
 
 - **Pliki lokalne** — edytor dostaje bezpośrednio ścieżkę lokalną.
 - **Pliki zdalne** — plik jest pobierany do katalogu roboczego (`~/.cache/vps-pilot/edit/<sesja>/<hash>/<nazwa>` na Linuksie, `%LOCALAPPDATA%\vps-pilot\cache\edit\<sesja>\<hash>\<nazwa>` na Windows), otwierany w wybranym edytorze, a aplikacja obserwuje go (mtime, rozmiar, SHA-1). Po każdym zapisie zmiany są automatycznie wysyłane z powrotem na serwer przez kolejkę transferów (atomowa podmiana pliku, powiadomienie toast, błąd widoczny w kolejce). Ponowne „Otwórz w” dla tego samego pliku używa tego samego pliku roboczego, więc nie nadpisuje niezapisanych zmian. Katalog roboczy sesji jest usuwany przy zamykaniu karty.
+
+## Aktualizacje
+
+- Po uruchomieniu (po ok. 2,5 s) program w tle sprawdza `releases/latest` w repozytorium GitHub i porównuje wersję z zainstalowaną. Gdy pojawi się nowsza wersja, otwiera się okno **Dostępna aktualizacja** z opisem zmian, przyciskiem **Pobierz aktualizację** i **Otwórz wydanie**.
+- **Pobierz aktualizację** otwiera w przeglądarce właściwy plik z wydania: na Windows `VPS-Pilot.exe` lub ZIP z Windows, na Linux archiwum `linux` z wydania (np. samodzielny plik `…-linux-x86_64.tar.gz` albo archiwum źródeł).
+- Ręczne sprawdzanie: ikona pobierania na pasku statusu (obok numeru wersji). Gdy wersja jest aktualna, okno pokazuje „Masz najnowszą wersję”.
+- Automatyczne powiadomienie o danej wersji pojawia się raz; można je wyłączyć odznaczając „Sprawdzaj automatycznie aktualizacje przy starcie programu” w oknie aktualizacji (zapis w `settings.json`: `check_updates`).
+- W testach/środowiskach bez sieci można wyłączyć sprawdzanie zmienną `VPS_PILOT_DISABLE_UPDATE_CHECK=1`.
 
 ## Wydajność
 
@@ -260,7 +273,9 @@ VpsPilot/
 │   ├── app.py                 # QApplication, motyw, start
 │   ├── config.py              # profile, ustawienia, sejf Fernet
 │   ├── sshcore.py             # Paramiko: połączenie, klucze hostów, SFTP, df
-│   ├── remotebrowser.py       # asynchroniczne listowanie SFTP (wspólny kanał) i wolne miejsce (df)
+│   ├── ftpclient.py           # FTP: sesja, parser LIST, odczyt/zapis plików, adapter API SFTP
+│   ├── updates.py             # sprawdzanie wydań GitHub (Windows/Linux), porównanie wersji
+│   ├── remotebrowser.py       # asynchroniczne listowanie zdalne (wspólny kanał) i wolne miejsce (df)
 │   ├── editors.py             # „Otwórz w…”: wykrywanie edytorów, uruchamianie, auto-upload edycji
 │   ├── transfers.py           # kolejka transferów (wspólny kanał SFTP, bloki 64 KiB, atomowa podmiana)
 │   ├── localfs.py             # lokalny FS: Linux (/proc/self/mounts), Windows (dyski, foldery użytkownika)
@@ -278,9 +293,10 @@ VpsPilot/
 │       ├── terminal.py        # emulator ANSI + kanał powłoki
 │       ├── transfers_panel.py # dolny panel kolejki
 │       ├── delete_dialog.py   # okno postępu usuwania
+│       ├── update_dialog.py   # okno dostępnej aktualizacji i pobierania
 │       ├── dialogs.py         # dialogi (błędy, potwierdzenia, chmod, klucz hosta)
 │       └── common.py          # przyciski, etykiety, toast, przełącznik
-├── tests/                     # testy jednostkowe i integracyjne (Linux i Windows)
+├── tests/                     # testy jednostkowe i integracyjne (Linux i Windows, w tym lokalny serwer FTP)
 ├── scripts/                   # ikony i zrzuty ekranu
 ├── packaging/                 # launcher systemowy i szablon .desktop (Linux)
 │   ├── windows/               # PyInstaller: VPS-Pilot.spec, entry.py, build.ps1, ikona/version_info
@@ -317,6 +333,9 @@ Zrzuty ekranu w `screenshots/` są generowane przez `scripts/screenshot.py`. Iko
 
 ## Rozwiązywanie problemów
 
+- **Nie mogę połączyć się z serwerem FTP („odrzucono połączenie”, „nie wygląda na serwer SSH”)** — w oknie połączenia wybierz protokół **FTP** i port **21** (SFTP/SSH używa portu 22 i kluczy hosta). Jeśli serwer odrzuca port 22, najprawdopodobniej oferuje tylko FTP. Dane logowania do FTP (host, login, hasło) wpisz w pola host/użytkownik/hasło; ścieżkę katalogu pozostaw pustą (katalog główny `/`).
+- **Terminal lub „Uprawnienia…” nie działa dla połączenia FTP** — to normalne: FTP nie ma powłoki ani `chmod`. Funkcje te są dostępne tylko dla profili SFTP/SSH.
+- **Nie pojawia się informacja o nowej wersji** — sprawdzenie działa w tle i wymaga połączenia z GitHubem; kliknij ikonę pobierania na pasku statusu, aby sprawdzić ręcznie. Automatyczne sprawdzanie można włączyć/wyłączyć w oknie aktualizacji (opcja `check_updates` w `settings.json`); w sieciach bez dostępu do GitHuba ustaw `VPS_PILOT_DISABLE_UPDATE_CHECK=1`.
 - **Długo wczytuje się katalog zdalny** — operacje sieciowe działają w tle; poczekaj na zakończenie wczytywania lub przejdź do innego katalogu. Jeśli informacja o wolnym miejscu się nie pojawia, serwer nie udostępnia `df` — nie wpływa to na przeglądanie plików.
 - **„Otwórz w” nie pokazuje Kate / Vima / Micro (Linux)** — pokazywane są tylko programy znalezione w `PATH`; Micro/Vim/Neovim wymagają też emulatora terminala (np. `sudo pacman -S --needed konsole vim micro`). Inne programy dodasz przez „Inny program…”.
 - **„Otwórz w” na Windows nie pokazuje VS Code / Notepad++** — program musi być w `PATH` lub w standardowej lokalizacji instalacji (`%LOCALAPPDATA%\Programs\Microsoft VS Code`, `%PROGRAMFILES%\Notepad++`, `Program Files\Sublime Text`). Inne programy dodasz przez „Inny program…”, wpisując pełną ścieżkę w cudzysłowie, np. `"C:\Program Files\Notepad++\notepad++.exe"`.

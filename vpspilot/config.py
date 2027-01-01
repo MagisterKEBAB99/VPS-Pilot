@@ -25,7 +25,7 @@ APP_NAME = "VPS Pilot"
 APP_VERSION = "1.0.0"
 
 _PUBLIC_FIELDS = (
-    "id", "name", "host", "port", "username", "auth_type", "private_key",
+    "id", "name", "protocol", "host", "port", "username", "auth_type", "private_key",
     "local_dir", "remote_dir", "save_password", "save_passphrase",
 )
 
@@ -60,6 +60,7 @@ def cache_dir() -> Path:
 class ConnectionProfile:
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     name: str = ""
+    protocol: str = "sftp"  # "sftp" (SSH) | "ftp" (plain FTP)
     host: str = ""
     port: int = 22
     username: str = ""
@@ -78,11 +79,20 @@ class ConnectionProfile:
         return self.name.strip() or f"{self.username}@{self.host}"
 
     @property
+    def is_ftp(self) -> bool:
+        return self.protocol == "ftp"
+
+    @property
+    def default_port(self) -> int:
+        return 21 if self.is_ftp else 22
+
+    @property
     def endpoint(self) -> str:
         host = self.host
         if ":" in host and not host.startswith("["):
             host = f"[{host}]"
-        port = f":{self.port}" if int(self.port) != 22 else ""
+        default = self.default_port
+        port = f":{self.port}" if int(self.port) != default else ""
         return f"{self.username}@{host}{port}"
 
     def public_dict(self) -> dict[str, Any]:
@@ -98,12 +108,19 @@ class ConnectionProfile:
                 clean[key] = data[key]
         if not clean.get("id"):
             clean["id"] = uuid.uuid4().hex
+        if clean.get("protocol") not in ("sftp", "ftp"):
+            clean["protocol"] = "sftp"
+        default_port = 21 if clean["protocol"] == "ftp" else 22
         try:
-            clean["port"] = int(clean.get("port", 22))
+            clean["port"] = int(clean.get("port", default_port))
         except (TypeError, ValueError):
-            clean["port"] = 22
+            clean["port"] = default_port
         if clean.get("auth_type") not in ("password", "key"):
             clean["auth_type"] = "password"
+        if clean["protocol"] == "ftp":
+            clean["auth_type"] = "password"
+            clean["private_key"] = ""
+            clean["save_passphrase"] = False
         clean["save_password"] = bool(clean.get("save_password", False))
         clean["save_passphrase"] = bool(clean.get("save_passphrase", False))
         return cls(**clean)
