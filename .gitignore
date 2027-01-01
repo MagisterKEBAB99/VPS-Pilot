@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
+dist-linux/
 *.pkg.tar.zst
 *.pkg.tar.xz
 src/

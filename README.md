@@ -26,6 +26,8 @@ chmod +x install.sh && ./install.sh --system-deps
 vps-pilot
 ```
 
+W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.5-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.5-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
+
 Po uruchomieniu: **Nowe połączenie** → host, port, użytkownik i hasło lub klucz SSH → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
 
 ![Główne okno VPS Pilot](screenshots/main.png)
@@ -42,7 +44,7 @@ Po uruchomieniu: **Nowe połączenie** → host, port, użytkownik i hasło lub 
 - **Terminal SSH** — pełny emulator ANSI/VT (pyte) na kanale powłoki: 16 kolorów, 256 kolorów i truecolor, pogrubienie/kursywa/podkreślenie, historia 5000 linii, przewijanie kółkiem, zaznaczanie tekstu myszą (także dwuklikiem), kopiowanie/wklejanie, obsługa `SIGWINCH` przy zmianie rozmiaru okna.
 - **Wiele sesji** — wiele otwartych połączeń w zakładkach, osobny stan każdej sesji, zamykanie z ostrzeżeniem przy aktywnych transferach, przywracanie geometrii okna.
 - **Bezpieczeństwo** — weryfikacja kluczy hostów (TOFU z odciskiem SHA-256 i zapisem w `known_hosts`), hasła szyfrowane lokalnie (Fernet), restrykcyjne uprawnienia plików konfiguracji.
-- **Arch Linux** — instalator użytkownika (`install.sh`), natywny `PKGBUILD` (`makepkg -si`), wpis `.desktop`, ikony hicolor, launcher w `/usr/bin` lub `~/.local/bin`.
+- **Arch Linux i Linux** — instalator użytkownika (`install.sh`), natywny `PKGBUILD` (`makepkg -si`), wpis `.desktop`, ikony hicolor, launcher w `/usr/bin` lub `~/.local/bin`, archiwum źródeł w wydaniu oraz skrypt `packaging/linux/build.sh` budujący samodzielny plik binarny (PyInstaller, bez instalacji Pythona).
 - **Windows** — samodzielny plik `VPS-Pilot.exe` (PyInstaller, jeden plik, bez konsoli i bez instalacji Pythona), ikona aplikacji i metadane wersji w pliku EXE, skrypt budujący `packaging\windows\build.ps1` oraz archiwum ZIP w wydaniach na GitHubie.
 
 ### Zrzuty ekranu
@@ -63,6 +65,23 @@ Wymagania: Arch Linux (lub pochodny: EndeavourOS, CachyOS, Manjaro…), Python �
 | SSH/SFTP | `python-paramiko` | 5.1.0 |
 | Emulator terminala | `python-pyte` | 0.8.2 |
 | Kryptografia (Fernet, klucze) | `python-cryptography` | 51.0.1 |
+
+### Sposób 0 — archiwum źródeł z wydania (Linux)
+
+W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.5-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
+
+```bash
+tar -xzf VPS-Pilot-1.0.5-linux.tar.gz
+cd VPS-Pilot-1.0.5
+
+# instalacja jak na Arch Linux (z pakietów systemowych lub z .venv):
+./install.sh --system-deps     # albo: ./install.sh / makepkg -si
+
+# opcjonalnie: samodzielny plik binarny na Twojej dystrybucji (PyInstaller):
+./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.5-linux-x86_64
+```
+
+Skrypt `packaging/linux/build.sh` tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje jednoplikowy program dla x86_64 (obok niego powstaje archiwum `.tar.gz`). Zbudowany plik nie wymaga Pythona ani Qt w systemie; konfiguracja trafia do `~/.config/vps-pilot`.
 
 ### Sposób 1 — pakiet Arch (`PKGBUILD`, zalecany)
 
@@ -264,7 +283,8 @@ VpsPilot/
 ├── tests/                     # testy jednostkowe i integracyjne (Linux i Windows)
 ├── scripts/                   # ikony i zrzuty ekranu
 ├── packaging/                 # launcher systemowy i szablon .desktop (Linux)
-│   └── windows/               # PyInstaller: VPS-Pilot.spec, entry.py, build.ps1, ikona/version_info
+│   ├── windows/               # PyInstaller: VPS-Pilot.spec, entry.py, build.ps1, ikona/version_info
+│   └── linux/                 # PyInstaller: vps-pilot-linux.spec, entry.py, build.sh
 ├── install.sh                 # instalator dla Arch (użytkownik)
 ├── PKGBUILD                   # pakiet Arch (makepkg -si)
 ├── requirements.txt / pyproject.toml
