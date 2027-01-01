@@ -62,3 +62,30 @@ Name: "{userdesktop}\VPS Pilot"; Filename: "{app}\VPS-Pilot.exe"; WorkingDir: "{
 
 [Run]
 Filename: "{app}\VPS-Pilot.exe"; Description: "Uruchom VPS Pilot"; Flags: nowait postinstall
+
+[Code]
+function SetEnvironmentVariableW(lpName: String; lpValue: String): BOOL;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+procedure ClearPyInstallerEnvironment();
+var
+  Names: array[0..5] of String;
+  I: Integer;
+begin
+  { Nowa wersja nie może dziedziczyć środowiska PyInstaller onefile po starym procesie,
+    który uruchomił instalator (inaczej okno „Failed to load Python DLL”). }
+  Names[0] := '_PYI_PARENT_PROCESS_LEVEL';
+  Names[1] := '_PYI_APPLICATION_HOME_DIR';
+  Names[2] := '_PYI_ARCHIVE_FILE';
+  Names[3] := '_PYI_SPLASH_IPC';
+  Names[4] := '_MEIPASS2';
+  Names[5] := '_MEIPASS';
+  for I := 0 to 5 do
+    SetEnvironmentVariableW(Names[I], '');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    ClearPyInstallerEnvironment();
+end;

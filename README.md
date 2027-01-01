@@ -5,7 +5,7 @@ Zarządzaj plikami na VPS lub hostingu (SFTP albo FTP), przesyłaj je w obie str
 
 ## Szybki start (Windows)
 
-Pobierz **[instalator `VPS-Pilot-1.0.9-setup.exe` z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** i uruchom go — zainstaluje program w `%LOCALAPPDATA%\Programs\VPS Pilot`, doda skróty w menu Start i na pulpicie oraz włączy automatyczne aktualizacje (instalacja per-user, bez uprawnień administratora). Wersja przenośna bez instalacji: `VPS-Pilot-1.0.9-windows-x64.zip` lub sam `VPS-Pilot.exe`.
+Pobierz **[instalator `VPS-Pilot-1.0.10-setup.exe` z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** i uruchom go — zainstaluje program w `%LOCALAPPDATA%\Programs\VPS Pilot`, doda skróty w menu Start i na pulpicie oraz włączy automatyczne aktualizacje (instalacja per-user, bez uprawnień administratora). Wersja przenośna bez instalacji: `VPS-Pilot-1.0.10-windows-x64.zip` lub sam `VPS-Pilot.exe`.
 
 > Plik nie jest podpisany certyfikatem, więc SmartScreen może pokazać „Windows chronił komputer”. Wybierz **Więcej informacji → Uruchom mimo to**.
 
@@ -26,7 +26,7 @@ chmod +x install.sh && ./install.sh --system-deps
 vps-pilot
 ```
 
-W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.9-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.9-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
+W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.10-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.10-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
 
 Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** albo **FTP** → host, port (22 dla SFTP lub 21 dla FTP), użytkownik i hasło (dla SFTP też klucz SSH) → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
 
@@ -72,17 +72,17 @@ Wymagania: Arch Linux (lub pochodny: EndeavourOS, CachyOS, Manjaro…), Python �
 
 ### Sposób 0 — archiwum źródeł z wydania (Linux)
 
-W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.9-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
+W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.10-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
 
 ```bash
-tar -xzf VPS-Pilot-1.0.9-linux.tar.gz
-cd VPS-Pilot-1.0.9
+tar -xzf VPS-Pilot-1.0.10-linux.tar.gz
+cd VPS-Pilot-1.0.10
 
 # instalacja jak na Arch Linux (z pakietów systemowych lub z .venv):
 ./install.sh --system-deps     # albo: ./install.sh / makepkg -si
 
 # opcjonalnie: samodzielny plik binarny na Twojej dystrybucji (PyInstaller):
-./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.9-linux-x86_64
+./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.10-linux-x86_64
 ```
 
 Skrypt `packaging/linux/build.sh` tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje jednoplikowy program dla x86_64 (obok niego powstaje archiwum `.tar.gz`). Zbudowany plik nie wymaga Pythona ani Qt w systemie; konfiguracja trafia do `~/.config/vps-pilot`.
@@ -137,7 +137,7 @@ Wymagania: Windows 10/11 (x64). Do instalacji nie są potrzebne uprawnienia admi
 
 ### Sposób 1 — instalator (zalecany)
 
-1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.9-setup.exe`.
+1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.10-setup.exe`.
 2. Uruchom instalator. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
 3. Instalator (Inno Setup) instaluje program per-user w `%LOCALAPPDATA%\Programs\VPS Pilot\VPS-Pilot.exe`, tworzy skrót w menu Start i (opcjonalnie, domyślnie zaznaczone) na pulpicie, dodaje wpis do „Aplikacje i funkcje” oraz od razu uruchamia VPS Pilot.
 4. Kolejne wersje pobierają się i instalują w programie: okno aktualizacji → **Pobierz i zainstaluj** → program zamyka się, instalator po cichu podmienia pliki i uruchamia nową wersję.
@@ -145,7 +145,7 @@ Wymagania: Windows 10/11 (x64). Do instalacji nie są potrzebne uprawnienia admi
 
 ### Sposób 2 — wersja przenośna (bez instalacji) z wydania
 
-1. Pobierz `VPS-Pilot-1.0.9-windows-x64.zip` (albo sam `VPS-Pilot.exe`) z [najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest).
+1. Pobierz `VPS-Pilot-1.0.10-windows-x64.zip` (albo sam `VPS-Pilot.exe`) z [najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest).
 2. Rozpakuj w dowolnym katalogu i uruchom `VPS-Pilot.exe` (SmartScreen — jak wyżej).
 3. Wersja przenośna też sprawdza aktualizacje, ale przycisk pobierania otwiera instalator w przeglądarce (auto-instalacja działa dla wydania z plikiem `setup.exe`).
 
@@ -175,8 +175,8 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje:
 
 - `dist\VPS-Pilot.exe` — przenośny program (PyInstaller, jeden plik, ok. 50 MB, bez konsoli),
-- `dist\VPS-Pilot-1.0.9-windows-x64.zip` — archiwum wersji przenośnej,
-- `dist\VPS-Pilot-1.0.9-setup.exe` — instalator Inno Setup (jeśli `ISCC.exe` jest w `PATH` lub w typowej lokalizacji Inno Setup 6).
+- `dist\VPS-Pilot-1.0.10-windows-x64.zip` — archiwum wersji przenośnej,
+- `dist\VPS-Pilot-1.0.10-setup.exe` — instalator Inno Setup (jeśli `ISCC.exe` jest w `PATH` lub w typowej lokalizacji Inno Setup 6).
 
 Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy aktualizacji, deinstalacji ani usunięciu EXE.
 
@@ -392,6 +392,7 @@ Zrzuty ekranu w `screenshots/` są generowane przez `scripts/screenshot.py`. Iko
 - **Nie pojawia się informacja o nowej wersji** — sprawdzenie działa w tle i wymaga połączenia z GitHubem; kliknij ikonę pobierania na pasku statusu, aby sprawdzić ręcznie. Automatyczne sprawdzanie można włączyć/wyłączyć w oknie aktualizacji (opcja `check_updates` w `settings.json`); w sieciach bez dostępu do GitHuba ustaw `VPS_PILOT_DISABLE_UPDATE_CHECK=1`.
 - **Gdzie jest zainstalowany VPS Pilot po instalatorze i jak go odinstalować** — program trafia do `%LOCALAPPDATA%\Programs\VPS Pilot\VPS-Pilot.exe` (skróty w menu Start i na pulpicie). Odinstalowanie: **Ustawienia → Aplikacje → VPS Pilot** lub `unins000.exe` w tym katalogu; konfiguracja i profile zostają w `%APPDATA%\vps-pilot`.
 - **Aktualizacja otwiera przeglądarkę zamiast instalować się sama** — auto-instalacja na Windows wymaga, aby wydanie zawierało plik `VPS-Pilot-<wersja>-setup.exe`. Wersja przenośna, Linux ze źródeł lub wydanie bez instalatora otwierają plik w przeglądarce. Jeśli pobieranie/instalacja się nie uda, okno aktualizacji pokaże powód (np. niezgodna suma SHA-256 albo brak sieci) i pozwoli spróbować ponownie.
+- **Po aktualizacji okno „Error: Failed to load Python DLL …\_MEI…\python311.dll”** — błąd występujący w wersjach 1.0.8–1.0.9, gdy nowy program był uruchamiany przez instalator z środowiska PyInstaller starej wersji (dziedziczone zmienne `_PYI_*`). Naprawione w 1.0.10: program i instalator czyszczą te zmienne przed uruchomieniem nowej wersji. Wystarczy zainstalować `VPS-Pilot-1.0.10-setup.exe` (lub nowszy) — kolejne aktualizacje działają już automatycznie.
 - **Długo wczytuje się katalog zdalny** — operacje sieciowe działają w tle; poczekaj na zakończenie wczytywania lub przejdź do innego katalogu. Jeśli informacja o wolnym miejscu się nie pojawia, serwer nie udostępnia `df` — nie wpływa to na przeglądanie plików.
 - **„Otwórz w” nie pokazuje Kate / Vima / Micro (Linux)** — pokazywane są tylko programy znalezione w `PATH`; Micro/Vim/Neovim wymagają też emulatora terminala (np. `sudo pacman -S --needed konsole vim micro`). Inne programy dodasz przez „Inny program…”.
 - **„Otwórz w” na Windows nie pokazuje VS Code / Notepad++** — program musi być w `PATH` lub w standardowej lokalizacji instalacji (`%LOCALAPPDATA%\Programs\Microsoft VS Code`, `%PROGRAMFILES%\Notepad++`, `Program Files\Sublime Text`). Inne programy dodasz przez „Inny program…”, wpisując pełną ścieżkę w cudzysłowie, np. `"C:\Program Files\Notepad++\notepad++.exe"`.

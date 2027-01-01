@@ -1,4 +1,4 @@
-# Metadane pliku VPS-Pilot.exe (Windows) — wersja 1.0.9
+# Metadane pliku VPS-Pilot.exe (Windows) — wersja 1.0.10
 VSVersionInfo(
   ffi=FixedFileInfo(
     filevers=(1, 0, 5, 0),
@@ -18,11 +18,11 @@ VSVersionInfo(
           [
             StringStruct("CompanyName", "VPS Pilot"),
             StringStruct("FileDescription", "VPS Pilot - klient SFTP i SSH"),
-            StringStruct("FileVersion", "1.0.9"),
+            StringStruct("FileVersion", "1.0.10"),
             StringStruct("InternalName", "VPS-Pilot"),
             StringStruct("OriginalFilename", "VPS-Pilot.exe"),
             StringStruct("ProductName", "VPS Pilot"),
-            StringStruct("ProductVersion", "1.0.9"),
+            StringStruct("ProductVersion", "1.0.10"),
           ],
         )
       ]

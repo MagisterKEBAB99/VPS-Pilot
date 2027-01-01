@@ -70,6 +70,56 @@ def expected_sha256_from_notes(info: ReleaseInfo, asset_name: str | None = None)
     return ""
 
 
+def _is_pyi_temp_path(path: str) -> bool:
+    part = (path or "").strip().strip('"')
+    if not part:
+        return False
+    base = part.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    return bool(re.fullmatch(r"_MEI[0-9A-Za-z]{6,}", base))
+
+
+def _strip_pyi_paths(value: str, separator: str) -> str:
+    parts = [p for p in value.split(separator) if p]
+    return separator.join(p for p in parts if not _is_pyi_temp_path(p))
+
+
+def clean_environment(environ: dict[str, str] | None = None, platform: str | None = None) -> dict[str, str]:
+    """Kopiuje środowisko bez zmiennych PyInstaller onefile.
+
+    Dzięki temu instalator i nowa wersja programu uruchomione z działającej
+    aplikacji (PyInstaller) nie dziedziczą ``_PYI_*`` ani katalogu ``_MEI``
+    poprzedniej wersji — inaczej nowy proces nie potrafi wczytać Pythona.
+    """
+    src = dict(os.environ if environ is None else environ)
+    platform = (platform or sys.platform).lower()
+    for key in list(src):
+        upper = key.upper()
+        if upper.startswith("_PYI_") or upper in ("_MEIPASS", "_MEIPASS2"):
+            src.pop(key, None)
+
+    separator = ":" if platform.startswith(("linux", "darwin")) else ";"
+    for key in list(src):
+        if key.upper() == "PATH":
+            src[key] = _strip_pyi_paths(src[key], separator)
+
+    if platform.startswith("linux"):
+        orig_key = None
+        for key in list(src):
+            if key == "LD_LIBRARY_PATH_ORIG":
+                orig_key = key
+                break
+        if orig_key is not None:
+            orig_value = src.pop(orig_key)
+            src["LD_LIBRARY_PATH"] = orig_value
+        elif "LD_LIBRARY_PATH" in src:
+            cleaned = _strip_pyi_paths(src["LD_LIBRARY_PATH"], separator)
+            if cleaned:
+                src["LD_LIBRARY_PATH"] = cleaned
+            else:
+                src.pop("LD_LIBRARY_PATH", None)
+    return src
+
+
 def safe_download_filename(name: str) -> str:
     base = posixpath.basename((name or "").replace("\\", "/")).strip()
     base = re.sub(r"[^A-Za-z0-9._ +()-]", "_", base).strip(" .")
@@ -222,7 +272,9 @@ def install_downloaded_update(
             return False, "To wydanie nie zawiera instalatora Windows (setup.exe)."
         cmd = [str(download), *WINDOWS_INSTALLER_FLAGS]
         try:
-            kwargs: dict = {"close_fds": True}
+            # Środowisko bez _PYI_* / _MEI: instalator (i uruchomiona przez niego
+            # nowa wersja) nie może dziedziczyć środowiska onefile starego programu.
+            kwargs: dict = {"close_fds": True, "env": clean_environment(platform="win32")}
             flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
             if flags:
                 kwargs["creationflags"] = flags
@@ -290,7 +342,7 @@ def _install_linux_archive(archive: Path, executable: Path, runner) -> tuple[boo
             except OSError:
                 pass
     try:
-        runner([str(target), *sys.argv[1:]], close_fds=True, start_new_session=True)
+        runner([str(target), *sys.argv[1:]], close_fds=True, start_new_session=True, env=clean_environment(platform="linux"))
     except OSError as exc:
         return False, f"Nie udało się uruchomić nowej wersji programu: {exc}"
     return True, ""

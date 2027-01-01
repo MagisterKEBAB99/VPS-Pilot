@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import tarfile
+import tempfile
 import urllib.error
 
 from PySide6.QtCore import QObject, Signal
@@ -15,6 +17,7 @@ from vpspilot.selfupdate import (
     WINDOWS_INSTALLER_FLAGS,
     DownloadWorker,
     can_auto_install,
+    clean_environment,
     expected_sha256_from_notes,
     install_downloaded_update,
     safe_download_filename,
@@ -194,6 +197,56 @@ def _make_linux_archive(path, binary_member: str | None) -> None:
         info = tarfile.TarInfo("VPS-Pilot-1.0.8/README.md")
         info.size = len(readme)
         tar.addfile(info, io.BytesIO(readme))
+
+
+def test_clean_environment_removes_pyinstaller_onefile_vars(tmp_path):
+    temp = tempfile.gettempdir()
+    mei = os.path.join(temp, "_MEI1234abcd")
+    env = {
+        "PATH": os.pathsep.join([mei, os.path.join(temp, "_MEI0000a42c2"), r"C:\Windows\System32"]),
+        "TEMP": temp,
+        "_PYI_PARENT_PROCESS_LEVEL": "1",
+        "_PYI_APPLICATION_HOME_DIR": mei,
+        "_PYI_ARCHIVE_FILE": r"C:\Program Files\VPS Pilot\VPS-Pilot.exe",
+        "_PYI_SPLASH_IPC": "123",
+        "_MEIPASS2": mei,
+        "_MEIPASS": mei,
+        "QT_QPA_PLATFORM": "offscreen",
+    }
+    cleaned = clean_environment(env, platform="win32")
+    for key in list(cleaned):
+        assert not key.startswith("_PYI_") and key not in ("_MEIPASS", "_MEIPASS2")
+    assert "QT_QPA_PLATFORM" in cleaned
+    path_parts = cleaned["PATH"].split(os.pathsep)
+    assert all("_MEI" not in part for part in path_parts)
+    assert any("System32" in part for part in path_parts)
+    # oryginalny słownik nie jest modyfikowany
+    assert "_PYI_PARENT_PROCESS_LEVEL" in env
+
+    # Linux: przywracamy LD_LIBRARY_PATH z LD_LIBRARY_PATH_ORIG (i usuwamy _MEI)
+    linux_env = {
+        "LD_LIBRARY_PATH": os.path.join("/tmp", "_MEI1234xyz") + ":/usr/lib",
+        "LD_LIBRARY_PATH_ORIG": "/opt/lib",
+    }
+    cleaned_linux = clean_environment(linux_env, platform="linux")
+    assert cleaned_linux["LD_LIBRARY_PATH"] == "/opt/lib"
+    assert "LD_LIBRARY_PATH_ORIG" not in cleaned_linux
+    linux_env2 = {"LD_LIBRARY_PATH": os.path.join("/tmp", "_MEI1234xyz") + ":/usr/lib"}
+    cleaned_linux2 = clean_environment(linux_env2, platform="linux")
+    assert "_MEI" not in cleaned_linux2.get("LD_LIBRARY_PATH", "")
+    assert "/usr/lib" in cleaned_linux2.get("LD_LIBRARY_PATH", "")
+
+
+def test_install_passes_clean_environment_to_installer(tmp_path, monkeypatch):
+    installer = tmp_path / "VPS-Pilot-1.0.10-setup.exe"
+    installer.write_bytes(b"MZ")
+    monkeypatch.setenv("_PYI_PARENT_PROCESS_LEVEL", "1")
+    monkeypatch.setenv("_PYI_APPLICATION_HOME_DIR", os.path.join(tempfile.gettempdir(), "_MEIdeadbeef"))
+    calls = []
+    ok, err = install_downloaded_update(_info(), installer, platform="win32", spawn=lambda cmd, **kw: calls.append((cmd, kw)))
+    assert ok and err == ""
+    env = calls[0][1]["env"]
+    assert "_PYI_PARENT_PROCESS_LEVEL" not in env and "_PYI_APPLICATION_HOME_DIR" not in env
 
 
 def test_install_downloaded_update_linux_replaces_binary(tmp_path):
