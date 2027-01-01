@@ -34,6 +34,7 @@ class ReleaseInfo:
     asset_name: str | None
     asset_url: str | None
     asset_kind: str  # "windows" | "linux" | "release"
+    asset_size: int = 0
 
     @property
     def download_url(self) -> str:
@@ -88,6 +89,14 @@ def pick_asset(assets: list[dict], platform: str | None = None) -> tuple[str | N
             items.append((name, url))
 
     if platform.startswith("win"):
+        # najpierw instalator (automatyczna aktualizacja), potem przenośny EXE, na końcu ZIP
+        installers = [
+            (n, u) for n, u in items
+            if n.lower().endswith(".exe") and "setup" in n.lower()
+        ]
+        if installers:
+            installers.sort(key=lambda item: (0 if "windows" in item[0].lower() or "win" in item[0].lower() else 1, len(item[0])))
+            return installers[0][0], installers[0][1], "windows"
         for name, url in items:
             if name.lower() == "vps-pilot.exe":
                 return name, url, "windows"
@@ -153,6 +162,15 @@ def fetch_latest_release(timeout: float = 8.0) -> ReleaseInfo:
     if not version:
         raise UpdateError("Najnowsze wydanie na GitHubie nie ma poprawnego numeru wersji.")
     asset_name, asset_url, asset_kind = pick_asset(data.get("assets") or [])
+    asset_size = 0
+    if asset_name:
+        for candidate in data.get("assets") or []:
+            if isinstance(candidate, dict) and candidate.get("name") == asset_name:
+                try:
+                    asset_size = int(candidate.get("size") or 0)
+                except (TypeError, ValueError):
+                    asset_size = 0
+                break
     return ReleaseInfo(
         version=version,
         tag=tag,
@@ -162,6 +180,7 @@ def fetch_latest_release(timeout: float = 8.0) -> ReleaseInfo:
         asset_name=asset_name,
         asset_url=asset_url,
         asset_kind=asset_kind,
+        asset_size=asset_size,
     )
 
 

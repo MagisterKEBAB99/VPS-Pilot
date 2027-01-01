@@ -5,11 +5,11 @@ Zarządzaj plikami na VPS lub hostingu (SFTP albo FTP), przesyłaj je w obie str
 
 ## Szybki start (Windows)
 
-Pobierz gotowy plik **[VPS-Pilot.exe z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** (`VPS-Pilot-1.0.7-windows-x64.zip`), rozpakuj archiwum i uruchom `VPS-Pilot.exe` — nie wymaga instalacji Pythona ani uprawnień administratora.
+Pobierz **[instalator `VPS-Pilot-1.0.8-setup.exe` z najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest)** i uruchom go — zainstaluje program w `%LOCALAPPDATA%\Programs\VPS Pilot`, doda skróty w menu Start i na pulpicie oraz włączy automatyczne aktualizacje (instalacja per-user, bez uprawnień administratora). Wersja przenośna bez instalacji: `VPS-Pilot-1.0.8-windows-x64.zip` lub sam `VPS-Pilot.exe`.
 
 > Plik nie jest podpisany certyfikatem, więc SmartScreen może pokazać „Windows chronił komputer”. Wybierz **Więcej informacji → Uruchom mimo to**.
 
-Wersja przenośna (bez instalacji): uruchom `VPS-Pilot.exe` z dowolnego katalogu. Konfiguracja i zapisane połączenia trafiają do `%APPDATA%\vps-pilot`, a pliki robocze edycji do `%LOCALAPPDATA%\vps-pilot\cache`. Szczegóły budowania ze źródeł: [Instalacja na Windows](#instalacja-na-windows).
+Konfiguracja i zapisane połączenia trafiają do `%APPDATA%\vps-pilot`, a pliki robocze edycji do `%LOCALAPPDATA%\vps-pilot\cache` (aktualizacje i deinstalacja ich nie usuwają). Szczegóły: [Instalacja na Windows](#instalacja-na-windows).
 
 ## Szybki start (Arch Linux)
 
@@ -26,7 +26,7 @@ chmod +x install.sh && ./install.sh --system-deps
 vps-pilot
 ```
 
-W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.7-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.7-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
+W [wydaniach na GitHubie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) jest też archiwum źródeł dla Linuksa `VPS-Pilot-1.0.8-linux.tar.gz` (z instalatorem `install.sh`, `PKGBUILD` oraz skryptem budującym samodzielny plik binarny `VPS-Pilot-1.0.8-linux-x86_64` przez PyInstaller) — szczegóły w sekcji [Instalacja na Arch Linux](#instalacja-na-arch-linux).
 
 Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** albo **FTP** → host, port (22 dla SFTP lub 21 dla FTP), użytkownik i hasło (dla SFTP też klucz SSH) → **Połącz**. Szczegółowe instrukcje, skróty i rozwiązywanie problemów znajdziesz w dalszej części README.
 
@@ -46,9 +46,9 @@ Po uruchomieniu: **Nowe połączenie** → wybierz protokół **SFTP / SSH** alb
 - **Terminal SSH** — pełny emulator ANSI/VT (pyte) na kanale powłoki: 16 kolorów, 256 kolorów i truecolor, pogrubienie/kursywa/podkreślenie, historia 5000 linii, przewijanie kółkiem, zaznaczanie tekstu myszą (także dwuklikiem), kopiowanie/wklejanie, obsługa `SIGWINCH` przy zmianie rozmiaru okna.
 - **Wiele sesji** — wiele otwartych połączeń w zakładkach, osobny stan każdej sesji, zamykanie z ostrzeżeniem przy aktywnych transferach, przywracanie geometrii okna.
 - **Bezpieczeństwo** — weryfikacja kluczy hostów (TOFU z odciskiem SHA-256 i zapisem w `known_hosts`), hasła szyfrowane lokalnie (Fernet), restrykcyjne uprawnienia plików konfiguracji. Uwaga: zwykły FTP przesyła login, hasło i pliki jawnie (bez szyfrowania) — wybieraj go tylko, gdy serwer nie oferuje SFTP/SSH.
-- **Aktualizacje** — program sprawdza przy starcie GitHub Releases i pokazuje okno z informacją o nowej wersji oraz przyciskiem **Pobierz aktualizację** (dla Windows i Linux wybiera właściwy plik z wydania). Przycisk sprawdzania znajduje się też na pasku statusu, a automatyczne sprawdzanie można wyłączyć w oknie aktualizacji.
+- **Aktualizacje** — program sprawdza przy starcie GitHub Releases i pokazuje okno z informacją o nowej wersji. Na Windows przycisk **Pobierz i zainstaluj** pobiera instalator w programie (z paskiem postępu i weryfikacją SHA-256), zamyka program, instaluje nową wersję i uruchamia ją ponownie. Przycisk sprawdzania jest też na pasku statusu, a automatyczne sprawdzanie można wyłączyć w oknie aktualizacji.
 - **Arch Linux i Linux** — instalator użytkownika (`install.sh`), natywny `PKGBUILD` (`makepkg -si`), wpis `.desktop`, ikony hicolor, launcher w `/usr/bin` lub `~/.local/bin`, archiwum źródeł w wydaniu oraz skrypt `packaging/linux/build.sh` budujący samodzielny plik binarny (PyInstaller, bez instalacji Pythona).
-- **Windows** — samodzielny plik `VPS-Pilot.exe` (PyInstaller, jeden plik, bez konsoli i bez instalacji Pythona), ikona aplikacji i metadane wersji w pliku EXE, skrypt budujący `packaging\windows\build.ps1` oraz archiwum ZIP w wydaniach na GitHubie.
+- **Windows** — instalator Inno Setup (`VPS-Pilot-<wersja>-setup.exe`: instalacja per-user w `%LOCALAPPDATA%\Programs\VPS Pilot`, skróty w menu Start i na pulpicie, deinstalator, bez UAC), a także przenośny `VPS-Pilot.exe` i ZIP (PyInstaller, jeden plik, bez konsoli), ikona i metadane wersji EXE oraz skrypt `packaging\windows\build.ps1` budujący EXE, ZIP i instalator.
 
 ### Zrzuty ekranu
 
@@ -71,17 +71,17 @@ Wymagania: Arch Linux (lub pochodny: EndeavourOS, CachyOS, Manjaro…), Python �
 
 ### Sposób 0 — archiwum źródeł z wydania (Linux)
 
-W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.7-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
+W [najnowszym wydaniu](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) obok wersji dla Windows jest `VPS-Pilot-1.0.8-linux.tar.gz` — kompletne źródła z `install.sh`, `PKGBUILD` i skryptem budującym samodzielny plik binarny:
 
 ```bash
-tar -xzf VPS-Pilot-1.0.7-linux.tar.gz
-cd VPS-Pilot-1.0.7
+tar -xzf VPS-Pilot-1.0.8-linux.tar.gz
+cd VPS-Pilot-1.0.8
 
 # instalacja jak na Arch Linux (z pakietów systemowych lub z .venv):
 ./install.sh --system-deps     # albo: ./install.sh / makepkg -si
 
 # opcjonalnie: samodzielny plik binarny na Twojej dystrybucji (PyInstaller):
-./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.7-linux-x86_64
+./packaging/linux/build.sh     # wynik: dist-linux/VPS-Pilot-1.0.8-linux-x86_64
 ```
 
 Skrypt `packaging/linux/build.sh` tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje jednoplikowy program dla x86_64 (obok niego powstaje archiwum `.tar.gz`). Zbudowany plik nie wymaga Pythona ani Qt w systemie; konfiguracja trafia do `~/.config/vps-pilot`.
@@ -132,16 +132,23 @@ Konfiguracja i zapisane połączenia znajdują się w `~/.config/vps-pilot` i ni
 
 ## Instalacja na Windows
 
-Wymagania: Windows 10/11 (x64). Do uruchomienia gotowego pliku nie trzeba nic instalować poza samym `VPS-Pilot.exe` z wydania na GitHubie.
+Wymagania: Windows 10/11 (x64). Do instalacji nie są potrzebne uprawnienia administratora ani Python.
 
-### Sposób 1 — gotowy plik z wydania
+### Sposób 1 — instalator (zalecany)
 
-1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.7-windows-x64.zip`.
-2. Rozpakuj archiwum w dowolnym katalogu (np. `C:\Program Files\VPS Pilot` lub na pulpicie).
-3. Uruchom `VPS-Pilot.exe`. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
-4. Opcjonalnie przypnij `VPS-Pilot.exe` do paska zadań lub utwórz skrót na pulpicie.
+1. Otwórz [najnowsze wydanie](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest) i pobierz `VPS-Pilot-1.0.8-setup.exe`.
+2. Uruchom instalator. Jeśli SmartScreen pokaże ostrzeżenie o niepodpisanym pliku, wybierz **Więcej informacji → Uruchom mimo to**.
+3. Instalator (Inno Setup) instaluje program per-user w `%LOCALAPPDATA%\Programs\VPS Pilot\VPS-Pilot.exe`, tworzy skrót w menu Start i (opcjonalnie, domyślnie zaznaczone) na pulpicie, dodaje wpis do „Aplikacje i funkcje” oraz od razu uruchamia VPS Pilot.
+4. Kolejne wersje pobierają się i instalują w programie: okno aktualizacji → **Pobierz i zainstaluj** → program zamyka się, instalator po cichu podmienia pliki i uruchamia nową wersję.
+5. Odinstalowanie: **Ustawienia → Aplikacje → VPS Pilot → Odinstaluj** (albo `%LOCALAPPDATA%\Programs\VPS Pilot\unins000.exe`). Konfiguracja w `%APPDATA%\vps-pilot` zostaje.
 
-### Sposób 2 — uruchomienie ze źródeł (Python 3.10+)
+### Sposób 2 — wersja przenośna (bez instalacji) z wydania
+
+1. Pobierz `VPS-Pilot-1.0.8-windows-x64.zip` (albo sam `VPS-Pilot.exe`) z [najnowszego wydania](https://github.com/MagisterKEBAB99/VPS-Pilot/releases/latest).
+2. Rozpakuj w dowolnym katalogu i uruchom `VPS-Pilot.exe` (SmartScreen — jak wyżej).
+3. Wersja przenośna też sprawdza aktualizacje, ale przycisk pobierania otwiera instalator w przeglądarce (auto-instalacja działa dla wydania z plikiem `setup.exe`).
+
+### Sposób 3 — uruchomienie ze źródeł (Python 3.10+)
 
 ```powershell
 git clone https://github.com/MagisterKEBAB99/VPS-Pilot.git
@@ -152,18 +159,25 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m vpspilot
 ```
 
-### Sposób 3 — samodzielny `VPS-Pilot.exe` (PyInstaller)
+### Sposób 4 — zbudowanie EXE, ZIP i instalatora
 
 ```powershell
 git clone https://github.com/MagisterKEBAB99/VPS-Pilot.git
 cd VPS-Pilot
 
+# opcjonalnie: Inno Setup 6 (potrzebny do instalatora)
+winget install JRSoftware.InnoSetup --scope user
+
 powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 ```
 
-Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje `dist\VPS-Pilot.exe` oraz `dist\VPS-Pilot-1.0.7-windows-x64.zip`. Plik EXE waży ok. 50 MB (w środku jest Qt 6 i Python), nie wymaga instalacji i działa też jako wersja przenośna.
+Skrypt tworzy w razie potrzeby `.venv`, instaluje zależności i PyInstaller, a następnie buduje:
 
-Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy usunięciu EXE.
+- `dist\VPS-Pilot.exe` — przenośny program (PyInstaller, jeden plik, ok. 50 MB, bez konsoli),
+- `dist\VPS-Pilot-1.0.8-windows-x64.zip` — archiwum wersji przenośnej,
+- `dist\VPS-Pilot-1.0.8-setup.exe` — instalator Inno Setup (jeśli `ISCC.exe` jest w `PATH` lub w typowej lokalizacji Inno Setup 6).
+
+Konfiguracja i zapisane połączenia na Windows trafiają do `%APPDATA%\vps-pilot` (pliki robocze edycji: `%LOCALAPPDATA%\vps-pilot\cache`) i nie są usuwane automatycznie przy aktualizacji, deinstalacji ani usunięciu EXE.
 
 ## Pierwsze kroki
 
@@ -249,8 +263,11 @@ Co robi import:
 
 ## Aktualizacje
 
-- Po uruchomieniu (po ok. 2,5 s) program w tle sprawdza `releases/latest` w repozytorium GitHub i porównuje wersję z zainstalowaną. Gdy pojawi się nowsza wersja, otwiera się okno **Dostępna aktualizacja** z opisem zmian, przyciskiem **Pobierz aktualizację** i **Otwórz wydanie**.
-- **Pobierz aktualizację** otwiera w przeglądarce właściwy plik z wydania: na Windows `VPS-Pilot.exe` lub ZIP z Windows, na Linux archiwum `linux` z wydania (np. samodzielny plik `…-linux-x86_64.tar.gz` albo archiwum źródeł).
+- Po uruchomieniu (po ok. 2,5 s) program w tle sprawdza `releases/latest` w repozytorium GitHub i porównuje wersję z zainstalowaną. Gdy pojawi się nowsza wersja, otwiera się okno **Dostępna aktualizacja** z opisem zmian oraz przyciskami pobierania i **Otwórz wydanie**.
+- **Windows — automatyczna aktualizacja:** gdy wydanie zawiera instalator `VPS-Pilot-<wersja>-setup.exe`, przycisk nazywa się **Pobierz i zainstaluj**. Program pobiera instalator w tle z paskiem postępu i procentem, weryfikuje rozmiar oraz sumę SHA-256 z opisu wydania, a następnie uruchamia instalator po cichu (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS`), zamyka się i po instalacji instalator automatycznie uruchamia nową wersję. Profile i hasła w `%APPDATA%\vps-pilot` zostają nietknięte.
+- **Linux — automatyczna aktualizacja** działa dla samodzielnego pliku binarnego (PyInstaller): gdy wydanie ma archiwum `…-linux-x86_64.tar.gz`, program pobiera je, podmienia plik binarny i uruchamia nową wersję. Dla archiwum źródeł (`…-linux.tar.gz`) przycisk **Pobierz aktualizację** otwiera plik w przeglądarce (jak dotychczas).
+- **Gdy auto-instalacja nie jest dostępna** (wersja przenośna Windows bez `setup.exe`, Linux ze źródeł, inny system): przycisk **Pobierz aktualizację** otwiera w przeglądarce właściwy plik z wydania; można też pobrać instalator ręcznie ze strony wydania.
+- **Błąd pobierania lub instalacji** (brak sieci, zła suma SHA-256, niepełny plik, błąd uruchomienia instalatora) jest pokazywany w oknie aktualizacji — program nie zamyka się i można spróbować ponownie. Podczas pobierania przycisk **Zamknij** anuluje pobieranie.
 - Ręczne sprawdzanie: ikona pobierania na pasku statusu (obok numeru wersji). Gdy wersja jest aktualna, okno pokazuje „Masz najnowszą wersję”.
 - Automatyczne powiadomienie o danej wersji pojawia się raz; można je wyłączyć odznaczając „Sprawdzaj automatycznie aktualizacje przy starcie programu” w oknie aktualizacji (zapis w `settings.json`: `check_updates`).
 - W testach/środowiskach bez sieci można wyłączyć sprawdzanie zmienną `VPS_PILOT_DISABLE_UPDATE_CHECK=1`.
@@ -292,7 +309,8 @@ VpsPilot/
 │   ├── sshcore.py             # Paramiko: połączenie, klucze hostów, SFTP, df
 │   ├── ftpclient.py           # FTP: sesja, parser LIST, odczyt/zapis plików, adapter API SFTP
 │   ├── importers.py           # import sesji WinSCP (rejestr/INI) i FileZilla (XML), scalanie duplikatów
-│   ├── updates.py             # sprawdzanie wydań GitHub (Windows/Linux), porównanie wersji
+│   ├── updates.py             # sprawdzanie wydań GitHub (Windows/Linux), porównanie wersji, wybór pliku
+│   ├── selfupdate.py          # pobieranie aktualizacji z SHA-256, instalator Windows / podmiana binarki Linux
 │   ├── remotebrowser.py       # asynchroniczne listowanie zdalne (wspólny kanał) i wolne miejsce (df)
 │   ├── editors.py             # „Otwórz w…”: wykrywanie edytorów, uruchamianie, auto-upload edycji
 │   ├── transfers.py           # kolejka transferów (wspólny kanał SFTP, bloki 64 KiB, atomowa podmiana)
@@ -318,7 +336,7 @@ VpsPilot/
 ├── tests/                     # testy jednostkowe i integracyjne (Linux i Windows, w tym lokalny serwer FTP)
 ├── scripts/                   # ikony i zrzuty ekranu
 ├── packaging/                 # launcher systemowy i szablon .desktop (Linux)
-│   ├── windows/               # PyInstaller: VPS-Pilot.spec, entry.py, build.ps1, ikona/version_info
+│   ├── windows/               # PyInstaller: VPS-Pilot.spec, entry.py, build.ps1; Inno Setup: VPS-Pilot.iss, ikona/version_info
 │   └── linux/                 # PyInstaller: vps-pilot-linux.spec, entry.py, build.sh
 ├── install.sh                 # instalator dla Arch (użytkownik)
 ├── PKGBUILD                   # pakiet Arch (makepkg -si)
@@ -356,10 +374,12 @@ Zrzuty ekranu w `screenshots/` są generowane przez `scripts/screenshot.py`. Iko
 - **Nie mogę połączyć się z serwerem FTP („odrzucono połączenie”, „nie wygląda na serwer SSH”)** — w oknie połączenia wybierz protokół **FTP** i port **21** (SFTP/SSH używa portu 22 i kluczy hosta). Jeśli serwer odrzuca port 22, najprawdopodobniej oferuje tylko FTP. Dane logowania do FTP (host, login, hasło) wpisz w pola host/użytkownik/hasło; ścieżkę katalogu pozostaw pustą (katalog główny `/`).
 - **Terminal lub „Uprawnienia…” nie działa dla połączenia FTP** — to normalne: FTP nie ma powłoki ani `chmod`. Funkcje te są dostępne tylko dla profili SFTP/SSH.
 - **Nie pojawia się informacja o nowej wersji** — sprawdzenie działa w tle i wymaga połączenia z GitHubem; kliknij ikonę pobierania na pasku statusu, aby sprawdzić ręcznie. Automatyczne sprawdzanie można włączyć/wyłączyć w oknie aktualizacji (opcja `check_updates` w `settings.json`); w sieciach bez dostępu do GitHuba ustaw `VPS_PILOT_DISABLE_UPDATE_CHECK=1`.
+- **Gdzie jest zainstalowany VPS Pilot po instalatorze i jak go odinstalować** — program trafia do `%LOCALAPPDATA%\Programs\VPS Pilot\VPS-Pilot.exe` (skróty w menu Start i na pulpicie). Odinstalowanie: **Ustawienia → Aplikacje → VPS Pilot** lub `unins000.exe` w tym katalogu; konfiguracja i profile zostają w `%APPDATA%\vps-pilot`.
+- **Aktualizacja otwiera przeglądarkę zamiast instalować się sama** — auto-instalacja na Windows wymaga, aby wydanie zawierało plik `VPS-Pilot-<wersja>-setup.exe`. Wersja przenośna, Linux ze źródeł lub wydanie bez instalatora otwierają plik w przeglądarce. Jeśli pobieranie/instalacja się nie uda, okno aktualizacji pokaże powód (np. niezgodna suma SHA-256 albo brak sieci) i pozwoli spróbować ponownie.
 - **Długo wczytuje się katalog zdalny** — operacje sieciowe działają w tle; poczekaj na zakończenie wczytywania lub przejdź do innego katalogu. Jeśli informacja o wolnym miejscu się nie pojawia, serwer nie udostępnia `df` — nie wpływa to na przeglądanie plików.
 - **„Otwórz w” nie pokazuje Kate / Vima / Micro (Linux)** — pokazywane są tylko programy znalezione w `PATH`; Micro/Vim/Neovim wymagają też emulatora terminala (np. `sudo pacman -S --needed konsole vim micro`). Inne programy dodasz przez „Inny program…”.
 - **„Otwórz w” na Windows nie pokazuje VS Code / Notepad++** — program musi być w `PATH` lub w standardowej lokalizacji instalacji (`%LOCALAPPDATA%\Programs\Microsoft VS Code`, `%PROGRAMFILES%\Notepad++`, `Program Files\Sublime Text`). Inne programy dodasz przez „Inny program…”, wpisując pełną ścieżkę w cudzysłowie, np. `"C:\Program Files\Notepad++\notepad++.exe"`.
-- **SmartScreen blokuje `VPS-Pilot.exe`** — plik nie jest podpisany certyfikatem; wybierz **Więcej informacji → Uruchom mimo to** albo zbuduj EXE samodzielnie skryptem `packaging\windows\build.ps1`.
+- **SmartScreen blokuje `VPS-Pilot.exe` lub instalator `VPS-Pilot-…-setup.exe`** — pliki nie są podpisane certyfikatem; wybierz **Więcej informacji → Uruchom mimo to** albo zbuduj je samodzielnie skryptem `packaging\windows\build.ps1`.
 - **Edycja pliku zdalnego nie zapisuje zmian** — sprawdź kolejkę transferów (błąd zapisu) i uprawnienia pliku na serwerze; zmiany są wysyłane automatycznie po każdym zapisie w edytorze.
 - **`vps-pilot: command not found`** — dodaj `~/.local/bin` do `PATH` (`export PATH="$HOME/.local/bin:$PATH"` w `~/.bashrc`/`~/.zshrc`) lub uruchom `/usr/bin/vps-pilot` po instalacji przez `makepkg`.
 - **Brak polskich znaków / kwadraty zamiast liter** — zainstaluj czcionki: `sudo pacman -S --needed noto-fonts ttf-dejavu`. Aplikacja preferuje Inter / Noto Sans / Cantarell / DejaVu Sans.

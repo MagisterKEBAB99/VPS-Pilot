@@ -1,7 +1,8 @@
-# Buduje samodzielny plik VPS-Pilot.exe (Windows x64) i pakuje go do ZIP.
-# Użycie (z katalogu głównego repozytorium, w PowerShell):
+# Buduje VPS-Pilot.exe, ZIP przeno?ny i instalator Windows (Inno Setup 6).
+# U?ycie (z katalogu g??wnego repozytorium, w PowerShell):
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
-# Wynik: dist\VPS-Pilot.exe oraz dist\VPS-Pilot-<wersja>-windows-x64.zip
+# Wynik: dist\VPS-Pilot.exe, dist\VPS-Pilot-<wersja>-windows-x64.zip,
+#        dist\VPS-Pilot-<wersja>-setup.exe (je?li zainstalowano Inno Setup 6)
 
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -37,3 +38,28 @@ Szczegoly i skroty: https://github.com/MagisterKEBAB99/VPS-Pilot
 "@ | Set-Content -Path $Readme -Encoding UTF8
 Compress-Archive -Path $Exe, $Readme -DestinationPath $Zip -Force
 Write-Host "Gotowe: $Zip"
+
+# -- instalator Windows (Inno Setup 6, instalacja per-user bez UAC)
+$Iscc = $null
+$isccCmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+if ($isccCmd) { $Iscc = $isccCmd.Source }
+if (-not $Iscc) {
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
+        (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
+    )
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path $candidate)) { $Iscc = $candidate; break }
+    }
+}
+if ($Iscc) {
+    Write-Host "Buduje instalator Inno Setup..."
+    & $Iscc "/DAppVersion=$Version" "$Root\packaging\windows\VPS-Pilot.iss"
+    if ($LASTEXITCODE -ne 0) { throw "Inno Setup zakonczyl sie bledem." }
+    $Setup = Join-Path $Root "dist\VPS-Pilot-$Version-setup.exe"
+    if (-not (Test-Path $Setup)) { throw "Nie znaleziono instalatora $Setup" }
+    Write-Host "Gotowe: $Setup"
+} else {
+    Write-Warning "Nie znaleziono ISCC.exe (Inno Setup 6) - pomijam budowanie instalatora. Zainstaluj Inno Setup 6 (np. winget install JRSoftware.InnoSetup --scope user)."
+}
